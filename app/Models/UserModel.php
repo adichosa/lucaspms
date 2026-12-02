@@ -6,18 +6,39 @@ class UserModel extends Model
 {
     protected $table = 'users';
     protected $primaryKey = 'id';
-    protected $allowedFields = ['username', 'fullname', 'email', 'password', 'role_id','status','access_rights','extra',
-        'name_suffix', 'title_suffix', 'title_prefix','position'];
+
+    protected $allowedFields = [
+        'username',
+        'fullname',
+        'email',
+        'password',
+        'role_id',
+        'status',
+        'access_rights',
+        'extra',
+        'name_suffix',
+        'title_suffix',
+        'title_prefix',
+        'position',
+        'tenant_id',
+        'is_super_admin',
+        'created_by',
+        'updated_by'
+    ];
+
     protected $useTimestamps = true;
 
-    // Optionally hash passwords
     protected $beforeInsert = ['hashPassword'];
 
     protected function hashPassword(array $data)
     {
         if (isset($data['data']['password'])) {
-            $data['data']['password'] = password_hash($data['data']['password'], PASSWORD_DEFAULT);
+            $data['data']['password'] = password_hash(
+                $data['data']['password'],
+                PASSWORD_DEFAULT
+            );
         }
+
         return $data;
     }
 
@@ -31,13 +52,11 @@ class UserModel extends Model
     public function search($searchTerm = '')
     {
         if (!empty($searchTerm)) {
-            return $this->like('username', $searchTerm)
-                        ->orLike('email', $searchTerm)
-                        ->orLike('fullname', $searchTerm)
-                        ->orderBy('fullname', 'ASC');
-        }else{
-            return $this->orderBy('fullname', 'ASC');
+            $this->like('username', $searchTerm)
+                 ->orLike('email', $searchTerm)
+                 ->orLike('fullname', $searchTerm);
         }
-        return $this; // No search term, return all records
+
+        return $this->orderBy('fullname', 'ASC');
     }
 }

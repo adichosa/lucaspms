@@ -37,6 +37,7 @@ class Filters extends BaseFilters
 
         'auth'          => \App\Filters\AuthFilter::class,
         'maintenance'   => \App\Filters\MaintenanceFilter::class,
+        'superadmin'    => \App\Filters\SuperAdminFilter::class,
     ];
 
     /**

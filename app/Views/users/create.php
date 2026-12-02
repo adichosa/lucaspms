@@ -13,10 +13,7 @@
 
 
 <?php
-// echo "<pre>";
-//     var_dump(session()->get() );
-//     echo "</pre>";
-//     die();
+
 
 if (GotAccess('Manage Users') == 'd-none'){
     header("location:".base_url('logout/'));

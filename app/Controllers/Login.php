@@ -106,15 +106,26 @@ class Login extends BaseController
                 ]);
             }
 
-            // Store user session if passess falidation
-            session()->set('logged_in',     true);
-            session()->set('user_id',       $user['id']);
-            session()->set('username',      $user['username']);
-            session()->set('fullname',      $user['fullname']);
-            session()->set('role_id',       $user['role_id']);            
-            session()->set('access_rights', $user['access_rights']);      
-            session()->set('created_at',       $user['created_at']);      
+            // Regenerate session ID after successful authentication
+            session()->regenerate(true);
 
+            // Determine account access level
+            $isSuperAdmin = (int) ($user['is_super_admin'] ?? 0) === 1;
+
+            // Store authenticated user session
+            session()->set([
+                'logged_in'       => true,
+                'user_id'         => $user['id'],
+                'tenant_id'       => $isSuperAdmin ? null : $user['tenant_id'],
+                'is_super_admin'  => $isSuperAdmin,
+                'username'        => $user['username'],
+                'fullname'        => $user['fullname'],
+                'role_id'         => $user['role_id'],
+                'access_rights'   => $user['access_rights'],
+                'created_at'      => $user['created_at']
+            ]);
+
+            // dd(session()->get());
 
             $settingsModel = new SettingsModel();
 
@@ -234,32 +245,54 @@ class Login extends BaseController
         // return view('test');
     }
 
+    // public function logout(): string
+    // {
+
+
+
+    //     session()->destroy();
+
+    //     // echo '<pre>';
+    //     // print_r(session()->get());
+    //     // echo '</pre>';
+
+    //     (new LoginLogModel())->insert([
+    //         'user_id'    => session('user_id'),
+    //         'ip_address' => $this->request->getIPAddress(),
+    //         'user_agent' => 'LOGOUT',
+    //         'logged_at'  => Time::now()->getTimestamp()
+    //     ]);
+
+    //     // return view('login');
+    //     return view('login',
+    //         [
+    //             'siteKey'   => $this->siteKey,
+    //             'secretKey' => $this->secretKey
+    //         ]
+    //     );
+    // }
+
+
     public function logout(): string
     {
+        $userId = session('user_id');
 
-
-
-        session()->destroy();
-
-        // echo '<pre>';
-        // print_r(session()->get());
-        // echo '</pre>';
-
+        // Log before destroying session
         (new LoginLogModel())->insert([
-            'user_id'    => session('user_id'),
+            'user_id'    => $userId,
             'ip_address' => $this->request->getIPAddress(),
             'user_agent' => 'LOGOUT',
             'logged_at'  => Time::now()->getTimestamp()
         ]);
 
-        // return view('login');
-        return view('login',
-            [
-                'siteKey'   => $this->siteKey,
-                'secretKey' => $this->secretKey
-            ]
-        );
+        session()->destroy();
+
+        return view('login', [
+            'siteKey'   => $this->siteKey,
+            'secretKey' => $this->secretKey
+        ]);
     }
+
 
     public function arr_to_json()
     {

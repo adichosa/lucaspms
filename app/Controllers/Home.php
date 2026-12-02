@@ -23,7 +23,7 @@ class Home extends BaseController
 
     public function index(): string
     {
-
+        // dd(session()->get());
         // if (session()->get("logged_in")){
             // echo '<pre><label style="font-size:10px;">';
             // print_r(session()->get());

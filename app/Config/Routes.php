@@ -487,3 +487,28 @@ $routes->group('report', ['filter' => 'auth'],function ($routes) {
     $routes->get('labor/(:num)', 'Reports\Report::labor/$1');
     
 });
+
+
+
+
+$routes->group('superadmin', [
+    'filter' => 'superadmin'
+], function($routes) {
+
+    $routes->get('/', 'SuperAdmin\Dashboard::index');
+
+    $routes->get('tenants', 'SuperAdmin\Tenants::index');
+    $routes->get('tenants/create', 'SuperAdmin\Tenants::create');
+    $routes->post('tenants/store', 'SuperAdmin\Tenants::store');
+
+    $routes->get('tenants/edit/(:num)', 'SuperAdmin\Tenants::edit/$1');
+    $routes->post('tenants/update/(:num)', 'SuperAdmin\Tenants::update/$1');
+    $routes->post('tenants/status/(:num)', 'SuperAdmin\Tenants::status/$1');
+
+    $routes->get('tenants/(:num)/users', 'SuperAdmin\TenantUsers::index/$1');
+    $routes->get('tenants/(:num)/users/create', 'SuperAdmin\TenantUsers::create/$1');
+    $routes->post('tenants/(:num)/users/store', 'SuperAdmin\TenantUsers::store/$1');
+
+});
+
+
