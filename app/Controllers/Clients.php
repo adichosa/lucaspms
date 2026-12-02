@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\clientModel;
+use CodeIgniter\Controller;
+use Config\Database;
+
+class Clients extends Controller
+{
+    protected $clientModel;
+    protected $helpers = ['form', 'url'];
+
+    public function __construct()
+    {
+        $this->clientModel = new clientModel();
+    }
+
+    public function index() 
+    {
+        $data['title'] = 'Clients List';
+       
+
+        // Load Client Model
+        $model = new clientModel();
+
+        // Default search term is empty
+        $searchTerm = $this->request->getGet('search') ?? '';
+
+        // Paginate results, passing search term as filter
+        $data['clients'] = $model->search($searchTerm)->orderBy('name', 'ASC')->paginate(10);
+
+        // Pass pager
+        $data['pager'] = $model->pager;
+
+        $data['page_name'] = 'Client';
+        $page = $this->request->getGet('page') ?? 1;
+        $data['page'] = $page;
+
+        // Return the view with the data
+        return view('clients/index', $data);
+    }
+
+    public function create()
+    {
+        $data['title'] = 'Add Client';
+        $data['page_name'] = 'Client';
+        return view('clients/create', $data);
+    }
+
+    public function create_modal()
+    {
+        $data['title'] = 'Add Client';
+        $data['page_name'] = 'Client';
+        return view('clients/create-modal', $data);
+    }
+
+    public function store()
+    {
+        $this->clientModel->save([
+            'name' => $this->request->getPost('name'),          
+            'email' => $this->request->getPost('email'),
+            'phone' => $this->request->getPost('phone'),
+            'address' => $this->request->getPost('address'),
+            'contact_person' => $this->request->getPost('contact_person'),
+        ]);
+
+        return redirect()->to(base_url('/clients'))->with('success', 'Client added successfully');
+    }  
+    
+    public function store_modal()
+    {
+        $this->clientModel->save([
+            'name' => $this->request->getPost('name'),          
+            'email' => $this->request->getPost('email'),
+            'phone' => $this->request->getPost('phone'),
+            'address' => $this->request->getPost('address'),
+            'contact_person' => $this->request->getPost('contact_person'),
+        ]);
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Client saved successfully!'
+        ]);
+
+        // return redirect()->to('/clients')->with('success', 'Client added successfully');
+    }  
+
+    public function edit($id)
+    {
+        $data['title'] = 'Edit Client';
+        $data['client'] = $this->clientModel->find($id);
+        $data['page_name'] = 'Client';
+        
+        return view('clients/edit', $data);
+    }
+
+    public function update($id)
+    {
+        $this->clientModel->update($id, [
+            'name' => $this->request->getPost('name'),           
+            'email' => $this->request->getPost('email'),
+            'phone' => $this->request->getPost('phone'),
+            'address' => $this->request->getPost('address'),
+            'contact_person' => $this->request->getPost('contact_person')
+        ]);
+
+        return redirect()->to(base_url('/clients'))->with('success', 'Client updated successfully');
+    }
+
+    public function delete($id)
+    {
+        $this->clientModel->delete($id);
+        return redirect()->to(base_url('/clients'))->with('success', 'Client deleted successfully');
+    }
+    
+    public function populate()
+    {
+        $db = Database::connect();
+
+        for ($i = 0; $i < 100; $i++) {
+            $sql = "INSERT INTO clients (name, email, phone, address, created_at) SELECT
+            CONCAT('Client ', FLOOR(RAND() * 1000)) AS name,           
+            CONCAT('contact', FLOOR(RAND() * 1000), '@example.com') AS email,
+            CONCAT('+1 (', FLOOR(RAND() * 10) + 100, ') ', FLOOR(RAND() * 10000000)) AS phone,
+            CONCAT('Address ', FLOOR(RAND() * 100), ' Street, City, Country') AS address,
+            NOW() AS created_at FROM     (SELECT 1 FROM dual LIMIT 100) AS t;";
+
+            $db->query($sql);
+
+            // Check if the insert was successful
+            if ($db->affectedRows() > 0) {
+                echo 'Client added successfully. <br />';
+            } else {
+                echo 'Failed to add client.<br />';
+            }
+        }
+    }
+
+    public function search()
+    {
+        return redirect()->to(base_url('/clients?search=' . $this->request->getVar('search')));
+    }
+
+    public function getClients()
+    {
+        $search = $this->request->getVar('search');
+        $clientModel = new clientModel();
+
+        if ($search) {
+            $data = $clientModel->like('name', $search)->orderBy('name', 'ASC')->findAll();
+        } else {
+            $data = $clientModel->orderBy('name', 'ASC')->findAll();
+        }
+
+        // Return JSON
+        return $this->response->setJSON($data);
+    }
+}

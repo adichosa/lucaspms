@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class WrsdetailModel extends Model
+{
+    protected $table = 'wrs_detail';
+    protected $primaryKey = 'id';
+    protected $allowedFields = [
+        'wrs_id','qty_requested','qty_released','remarks',
+        'item_id','stockcard_detail_id'
+    ];
+
+    public function search($field,$value)
+    {
+        return $this->where($field, $value)
+        ->join('items','items.id=wrs_detail.item_id','RIGHT')
+        ->orderBy('items.description', 'ASC')
+        ->findAll();
+        
+    }
+}

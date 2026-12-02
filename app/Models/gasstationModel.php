@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class GasStationModel extends Model
+{
+    protected $table = 'gas_stations';
+    protected $primaryKey = 'id';
+    protected $allowedFields = [
+        'name','description'
+    ];
+
+    // public function search($searchTerm = '')
+    // {
+    //     if (!empty($searchTerm)) {           
+
+    //         return $this->select('*, projects.code')
+    //             ->join('projects','projects.id=rs.project_id')
+    //             ->like('rs.document_no', $searchTerm)                    
+    //             ->orLike('rs.revision_no', $searchTerm)
+    //             ->orLike('projects.code', $searchTerm); 
+
+    //     }
+    //     return $this; // No search term, return all records
+    // }
+
+    public function search($searchTerm = '')
+    {
+        if (!empty($searchTerm)) {
+            return $this->like('name', $searchTerm)
+                        ->orLike('description', $searchTerm);                       
+        }
+        return $this; // No search term, return all records
+    }
+}

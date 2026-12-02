@@ -1,0 +1,696 @@
+<?php
+namespace App\Controllers\Reports;
+
+use App\Controllers\BaseController;
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use App\Models\rsModel;
+use App\Models\rsdetailModel;
+use App\Models\WrsModel;
+use App\Models\WrsdetailModel;
+use App\Models\UserModel;
+use App\Models\SupplierModel;
+use App\Models\projectModel;
+use App\Models\itemModel;
+use App\Models\UnitModel;
+use App\Models\poModel;
+use App\Models\rirModel;
+use App\Models\rirdetailModel;
+use App\Models\joModel;
+use App\Models\jodetailModel;
+use App\Models\podetailModel;
+use App\Models\categoryModel;
+use App\Models\equipmentModel;
+use App\Models\equipmentoperatorModel;
+use App\Models\LaborPakyawanModel;
+use App\Models\LaborPakyawanAccomplishmentModel;
+use App\Models\LaborPakyawanDailyAllowanceModel;
+
+class Report extends BaseController
+{
+    protected $rsModel;
+    protected $rsdetailModel;
+    protected $wrsModel;
+    protected $wrsdetailModel;
+    protected $userModel;
+    protected $supplierModel;
+    protected $projectModel;
+    protected $itemModel;
+    protected $unitModel;
+    protected $poModel;
+    protected $rirModel;
+    protected $rirdetailModel;
+    protected $podetailModel;
+    protected $categoryModel;
+    protected $joModel;
+    protected $jodetailModel;
+    protected $equipmentModel;
+    protected $equipmentoperatorModel;
+    protected $laborpakyawandailyallowanceModel;
+    protected $laborpakyawanaccomplishmentModel;
+
+
+    public function __construct()
+    {       
+        $this->rsModel = new rsModel();
+        $this->rsdetailModel = new rsdetailModel();
+        $this->wrsModel = new WrsModel();
+        $this->wrsdetailModel = new WrsdetailModel();
+        $this->userModel = new UserModel();
+        $this->supplierModel = new SupplierModel();
+        $this->projectModel = new projectModel;
+        $this->itemModel = new itemModel;
+        $this->unitModel = new UnitModel;
+        $this->poModel = new poModel;
+        $this->rirModel = new rirModel;
+        $this->rirdetailModel = new rirdetailModel;
+        $this->podetailModel = new podetailModel;
+        $this->categoryModel = new categoryModel;
+        $this->joModel = new joModel;
+        $this->jodetailModel = new jodetailModel;
+        $this->equipmentModel = new equipmentModel;
+        $this->equipmentoperatorModel = new equipmentoperatorModel;
+        $this->laborpakyawanModel = new LaborPakyawanModel;
+        $this->laborpakyawandailyallowanceModel = new LaborPakyawanDailyAllowanceModel;
+        $this->laborpakyawanaccomplishmentModel = new LaborPakyawanAccomplishmentModel;
+    }
+
+    public function sales()
+    {
+        $data = [
+            "title" => "Sales Report",
+            "records" => [
+                ["name"=>"Product A","qty"=>10,"price"=>100],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+                ["name"=>"Product B","qty"=>5,"price"=>200],
+            ]
+        ];
+
+        $html = view('reports/sales_pdf', $data);
+
+        $dompdf = new Dompdf();
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $dompdf->stream("sales_report.pdf", ["Attachment"=>false]);
+    }
+
+    public function jo($id)
+    {
+        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+        
+        $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        $data = file_get_contents($image_path);
+        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+
+        $jo = $this->joModel->find($id);
+        $jo['inspected_by'] = $this->userModel->find($jo['inspected_by']);
+        $jo['conducted_by'] = $this->userModel->find($jo['conducted_by']);   
+        if ($jo['inspected_by']) $jo['inspected_by']['formatted_name']         =  formatEmployeeName($jo['inspected_by']);
+        if ($jo['conducted_by']) $jo['conducted_by']['formatted_name']         =  formatEmployeeName($jo['conducted_by']);
+
+
+        $jo['project'] = $this->projectModel->find($jo['project_id']);
+        $jo['detail'] = $this->jodetailModel->where(['jo_id'=>$id])->findAll();
+        $jo['equipment'] = $this->equipmentModel->find($jo['equipment_id']);
+        $jo['driver'] = $this->equipmentoperatorModel->find($jo['driver_id']);        
+        $jo['project_engineer'] = $this->userModel->find($jo['project_engineer_id']);
+        $jo['trial_run'] = unserialize($jo['trial_run']);
+        $jo['trial_run']['conducted_by'] = $this->userModel->find($jo['trial_run']['conducted_by']);
+        $jo['trial_run']['inspected_by'] = $this->userModel->find($jo['trial_run']['inspected_by']);
+
+        if ($jo['trial_run']['conducted_by']) $jo['trial_run']['conducted_by']['formatted_name']         =  formatEmployeeName($jo['trial_run']['conducted_by']);
+        if ($jo['trial_run']['inspected_by']) $jo['trial_run']['inspected_by']['formatted_name']         =  formatEmployeeName($jo['trial_run']['inspected_by']);
+        // dd($jo);
+
+        $categories=[]; //form category list
+        foreach ($jo['detail'] as $key => $value) {
+            $jo['detail'][$key]['item'] = $this->itemModel->find($value['item_id']);
+        }
+
+        // dd($rs);
+
+        $data = [
+            "title"     => "Job Order",
+            "logo"      => $base64,
+            "jo"        => $jo,
+        ];
+
+        
+
+        $html = view('reports/jo', $data);
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', true); // optional for URLs
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        // ini_set('zlib.output_compression', 'Off');
+        // $dompdf->stream("rs.pdf", ["Attachment"=>false]);
+
+        $pdf = $dompdf->output();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="jo.pdf"')
+            ->setBody($pdf);
+    }
+
+    public function rs($id)
+    {
+        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+        
+        $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        $data = file_get_contents($image_path);
+        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+
+        $rs = $this->rsModel->find($id);
+        
+        $rs['requested_by']         =  $this->userModel->find( @$rs['requested_by']);  
+        if ($rs['requested_by']) $rs['requested_by']['formatted_name']         =  formatEmployeeName($rs['requested_by']);
+
+        $rs['prepared_by']          =  $this->userModel->find( @$rs['prepared_by']);  
+        if ($rs['prepared_by']) $rs['prepared_by']['formatted_name']          = formatEmployeeName($rs['prepared_by']);
+
+        $rs['approved_by']          =  $this->userModel->find( @$rs['approved_by']); 
+        if ($rs['approved_by']) $rs['approved_by']['formatted_name']          = formatEmployeeName($rs['approved_by']);
+
+        $rs['project'] = $this->projectModel->find($rs['project_id']);
+        $rs['detail'] = $this->rsdetailModel->where(['rs_id'=>$id])->findAll();
+        $rs['pos'] = $this->poModel->where(['rs_id'=>$id])->findAll();
+        
+        $categories=[]; //form category list
+        foreach ($rs['detail'] as $key => $value) {
+            $rs['detail'][$key]['item'] = $this->itemModel->find($value['item_id']);
+
+            $unit_id=$value['unit_id'];
+            if ($unit_id==0){
+                $unit_id = $rs['detail'][$key]['item']['unit_id'];
+            }
+            $rs['detail'][$key]['item']['unit'] = $this->unitModel->find($unit_id);
+            
+            // $category = $this->categoryModel->find($rs['detail'][$key]['item']['category_id'])['name'];
+            $category = !empty($rs['detail'][$key]['item']['category_id'])
+            ? ($this->categoryModel->find($rs['detail'][$key]['item']['category_id'])['name'] ?? '')
+            : '';
+            
+            array_push($categories, $category);
+            $categories = array_unique($categories);
+
+            $rs['categories'] = $categories;
+            $rs['category_list'] = $this->categoryModel->findAll();
+            foreach ($rs['category_list'] as $key3 => $value3) {
+                if (in_array($value3['name'],$rs['categories'])){
+                    $rs['category_list'][$key3]['display'] = true;
+                }else{
+                    $rs['category_list'][$key3]['display'] = false;
+                }
+            }
+
+            
+
+
+            foreach ($rs['pos'] as $key2 => $value2) {
+                $res = $this->podetailModel->where(['po_id'=>$value2['id'], 'item_id'=>$value['item_id']])->findAll();
+                if (!empty($res)){
+                    $rs['detail'][$key]['po'] = $rs['pos'][$key2];
+                }
+            }
+        }
+
+        // dd($rs);
+
+        $data = [
+            "title"     => "REQUISITION SLIP",
+            "logo"      => $base64,
+            "rs"        => $rs,
+        ];
+
+        
+
+        $html = view('reports/rs', $data);       
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('isHtml5ParserEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+
+        $dompdf->setPaper([0, 0, 612, 396], 'landscape');
+
+        $dompdf->render();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        $pdf = $dompdf->output();
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="rs.pdf"')
+            ->setBody($pdf);
+    }
+
+    public function po($po_no)
+    {
+        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+        
+
+        // Convert image to Base64
+        $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        $data = file_get_contents($image_path);
+        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        
+
+        $pos = $this->poModel->where(['po_no'=>$po_no])->findAll();
+
+        // dd($pos);
+        
+        $details=[];
+        $projects=[];
+        $categories=[];
+        $rss=[];
+
+        foreach ($pos as $key2 => $po) {
+            $detail=[]; 
+            
+            $po['supplier'] = $this->supplierModel->find($po['supplier_id']);
+            $po['prepared_by'] = $this->userModel->find($po['prepared_by']);
+            $po['prepared_by']['formatted_name'] = formatEmployeeName($po['prepared_by']);            
+            $po['approved_by'] = $this->userModel->find($po['approved_by']);    
+            $po['approved_by']['formatted_name'] = formatEmployeeName($po['approved_by']);
+
+            // $po['project'] = $this->projectModel->find($po['project_id']);
+            array_push($projects, $this->poModel->select('projects.code')
+                ->join('rs','rs.id=po.rs_id', 'RIGHT')
+                ->join('projects','projects.id=rs.project_id','RIGHT')
+                ->where(['po.id'=>$po['id']])
+                ->findAll()[0]['code']);
+            
+                
+
+            $detail = $this->podetailModel->where(['po_id'=>$po['id']])->findAll();
+         
+        
+             //form category list
+            foreach ($detail as $key => $value) {
+                $detail[$key]['item'] = $this->itemModel->find($value['item_id']);
+               
+                $item= $this->poModel
+                    ->select("IF(rs_u.id IS NOT NULL AND rs_u.id != '', rs_u.id, units.id) AS unit_id, items.category_id")
+                    ->distinct()
+                    ->join('rs','rs.id=po.rs_id','RIGHT')
+                    ->join('rs_detail','rs_detail.rs_id=rs.id','RIGHT') 
+                    ->join('items','items.id=rs_detail.item_id','RIGHT')
+                    ->join('units','units.id=items.unit_id','RIGHT')
+                    ->join('units rs_u','rs_detail.unit_id=rs_u.id','LEFT')  
+                    ->where([
+                        'po.id' => $value['po_id'],
+                        'rs_detail.item_id' => $value['item_id']
+                    ])
+                    ->findAll()[0];
+
+                
+
+                $unit_id = $item['unit_id'];
+                $category_id = $item['category_id'];
+                
+                $detail[$key]['item']['unit'] = $this->unitModel->find($unit_id);
+                
+                // $category = $this->categoryModel->find($category_id)['name'];
+                $category = $this->categoryModel->find($category_id);
+                $category = $category['name'] ?? '';
+                
+                array_push($categories, $category);
+                
+
+                array_push($details, $detail[$key]);
+
+                
+                
+            }
+            
+            array_push($rss, $this->rsModel->find($po['rs_id'])['rs_no']);
+            
+        }
+
+        $categories = array_unique($categories);
+        $po['categories'] = $categories;
+        $po['category_list'] = $this->categoryModel->findAll();
+        foreach ($po['category_list'] as $key3 => $value3) {
+            if (in_array($value3['name'],$po['categories'])){
+                $po['category_list'][$key3]['display'] = true;
+            }else{
+                $po['category_list'][$key3]['display'] = false;
+            }
+        }
+
+        
+
+
+        $po['project'] = implode(', ', $projects);
+
+        $po['detail']=$details;
+        $po['rs']= implode(', ', $rss);
+
+
+        // dd($po);
+
+        $data = [
+            "title"     => "PURCHASE ORDER",
+            "logo"      => $base64,
+            "po"        => $po,
+        ];
+
+     
+
+        $html = view('reports/po', $data);
+
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('isHtml5ParserEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+
+        $dompdf->setPaper([0, 0, 612, 396], 'landscape');
+
+        $dompdf->render();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        $pdf = $dompdf->output();
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="po.pdf"')
+            ->setBody($pdf);
+
+
+        
+        
+    }
+
+    public function rir($control_no)
+    {
+        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+ 
+        // Convert image to Base64
+        $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        $data = file_get_contents($image_path);
+        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+
+
+        $rirs = $this->rirModel->where(['control_no'=>$control_no])->findAll();
+        
+        $details=[];
+        $projects=[];
+        
+        $rss=[];
+        $rss_date=[];
+        $pos=[];
+        $pos_date=[];
+
+        foreach ($rirs as $key2 => $rir) {
+            $detail=[]; 
+            
+            $rir['supplier'] = $this->rirModel->select("suppliers.name")
+                ->join('po','po.id=rir.po_id')
+                ->join('suppliers','suppliers.id=po.supplier_id')
+                ->where(['po.id'=>$rir['po_id']])
+                ->findAll()[0]['name'];
+
+                // dd($po);
+
+            $rir['inspected_by'] = $this->userModel->find($rir['inspected_by']);
+            $rir['approved_by'] = $this->userModel->find($rir['approved_by']);  
+            
+            if ($rir['inspected_by']) $rir['inspected_by']['formatted_name'] = formatEmployeeName($rir['inspected_by']);
+            if ($rir['approved_by']) $rir['approved_by']['formatted_name'] = formatEmployeeName($rir['approved_by']);
+
+            // $po['project'] = $this->projectModel->find($po['project_id']);
+            array_push($projects, $this->poModel->select('projects.code')
+                ->join('rs','rs.id=po.rs_id', 'RIGHT')
+                ->join('projects','projects.id=rs.project_id','RIGHT')
+                ->where(['po.id'=>$rir['po_id']])
+                ->findAll()[0]['code']);
+            
+                
+
+            $detail = $this->rirdetailModel->where(['rir_id'=>$rir['id']])->findAll();
+         
+        
+             //form category list
+            foreach ($detail as $key => $value) {
+                $detail[$key]['item'] = $this->itemModel->find($value['item_id']);
+                array_push($details, $detail[$key]);
+            }
+            
+            array_push(
+                $rss, 
+                $this->rsModel->select('rs.rs_no')
+                    ->join('po','po.rs_id=rs.id','RIGHT')
+                    ->join('rir','rir.po_id=po.id','RIGHT')
+                    ->where(['rir.id'=>$rir['id']])
+                    ->findAll()[0]['rs_no']);
+
+            array_push(
+                $rss_date, 
+                $this->rsModel->select('rs.date_requested')
+                    ->join('po','po.rs_id=rs.id','RIGHT')
+                    ->join('rir','rir.po_id=po.id','RIGHT')
+                    ->where(['rir.id'=>$rir['id']])
+                    ->findAll()[0]['date_requested']);
+            
+            array_push(
+                $pos, 
+                $this->poModel->select('po.po_no')  
+                    ->distinct()                  
+                    ->join('rir','rir.po_id=po.id','RIGHT')
+                    ->where(['rir.id'=>$rir['id']])
+                    ->findAll()[0]['po_no']
+                
+            
+            );
+
+            array_push(
+                $pos_date, 
+                $this->poModel->select('po.date')  
+                    ->distinct()                  
+                    ->join('rir','rir.po_id=po.id','RIGHT')
+                    ->where(['rir.id'=>$rir['id']])
+                    ->findAll()[0]['date']
+                
+            
+            );
+            
+        }
+
+        $rir['project'] = implode(', ', $projects);
+
+        $rir['detail']=$details;
+        $rir['rs']= implode(', ', array_unique($rss));
+        $rir['rs_date']= implode(', ', array_unique($rss_date));
+        $rir['po']= implode(', ', array_unique($pos));
+        $rir['po_date']= implode(', ', array_unique($pos_date));
+
+
+        // dd($rir);
+
+        $data = [
+            "title"     => "Receiving and Inspection Report",
+            "logo"      => $base64,
+            "rir"        => $rir,
+        ];
+
+     
+
+        $html = view('reports/rir', $data);
+
+        
+        $options = new Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('isHtml5ParserEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+
+        $dompdf->setPaper([0, 0, 612, 396], 'landscape');
+
+        $dompdf->render();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        $pdf = $dompdf->output();
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="rir.pdf"')
+            ->setBody($pdf);
+        
+    }
+
+    public function wrs($id)
+    {
+        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+        
+        $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        $data = file_get_contents($image_path);
+        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+
+        $wrs = $this->wrsModel->find($id);
+        $wrs['requested_by'] = $this->userModel->find($wrs['requested_by']);
+        $wrs['prepared_by'] = $this->userModel->find($wrs['prepared_by']);
+        $wrs['approved_by'] = $this->userModel->find($wrs['approved_by']);
+
+        if ($wrs['requested_by']) $wrs['requested_by']['formatted_name'] = formatEmployeeName($wrs['requested_by']);
+        if ($wrs['prepared_by']) $wrs['prepared_by']['formatted_name'] = formatEmployeeName($wrs['prepared_by']);
+        if ($wrs['approved_by']) $wrs['approved_by']['formatted_name'] = formatEmployeeName($wrs['approved_by']);
+
+        
+        $wrs['project'] = $this->projectModel->find($wrs['destination_project_id']);
+        $wrs['detail'] = $this->wrsdetailModel->where(['wrs_id'=>$id])->findAll();
+        // $rs['pos'] = $this->poModel->where(['rs_id'=>$id])->findAll();
+        
+        // $categories=[]; //form category list
+        foreach ($wrs['detail'] as $key => $value) {
+            $wrs['detail'][$key]['item'] = $this->itemModel->find($value['item_id']);
+        }        
+
+        $data = [
+            "title"     => "Withdrawal Request Slip",
+            "logo"      => $base64,
+            "wrs"        => $wrs,
+        ];
+
+        $html = view('reports/wrs', $data);
+
+         $options = new Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('isHtml5ParserEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+
+        $dompdf->setPaper([0, 0, 612, 396], 'landscape');
+
+        $dompdf->render();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        $pdf = $dompdf->output();
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="wrs.pdf"')
+            ->setBody($pdf);
+    }
+
+    public function labor($id)
+    {
+        // $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+        
+        // $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        // $data = file_get_contents($image_path);
+        // $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+
+        $lp = $this->laborpakyawanModel->find($id);
+        $lp['daily_allowance'] = $this->laborpakyawandailyallowanceModel->where('labor_pakyawan_id',$id)->findAll();
+        $lp['accomplishment'] = $this->laborpakyawanaccomplishmentModel->where('labor_pakyawan_id',$id)->findAll();
+        $lp['project'] = $this->projectModel->find($lp['project_id']);
+        $lp['pakyawan_leader'] = $this->userModel->find($lp['pakyawan_leader_id']);
+        // dd($lp);
+
+        
+
+        $data = [
+            "title"     => "Daily Allowance",
+            // "logo"      => $base64,
+            "lp"        => $lp,
+        ];
+
+        
+
+        $html = view('reports/labor_daily_allowance', $data);
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', true); // optional for URLs
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        // ini_set('zlib.output_compression', 'Off');
+        // $dompdf->stream("rs.pdf", ["Attachment"=>false]);
+
+        $pdf = $dompdf->output();
+
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="daily_allowance.pdf"')
+            ->setBody($pdf);
+    }
+    
+}

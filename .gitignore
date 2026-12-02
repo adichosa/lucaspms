@@ -1,0 +1,47 @@
+
+# Environment configuration
+.env
+.env.*
+!.env.example
+
+# Composer dependencies
+/vendor/
+
+# Writable temporary files
+/writable/cache/*
+!/writable/cache/index.html
+
+/writable/logs/*
+!/writable/logs/index.html
+
+/writable/session/*
+!/writable/session/index.html
+
+/writable/debugbar/*
+!/writable/debugbar/index.html
+
+# User uploads (if not managed through Git)
+#/writable/uploads/
+
+# PHPUnit
+/.phpunit.cache/
+
+# Node dependencies
+/node_modules/
+
+# IDE settings
+/.idea/
+/.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Local backups
+*.bak
+*.old
