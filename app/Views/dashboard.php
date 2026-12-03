@@ -124,7 +124,7 @@
             </div>
             <!--end::Row-->
 
-            <!-- <div class="row">
+            <div class="row">
               <div class="col col-md-8">
                   <div class="card h-100">
                     <div class="card-header">
@@ -148,11 +148,11 @@
                   </div>
               </div>
               </div>
-            </div> -->
+            </div>
             
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
-<!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 const ctx = document.getElementById('projectCostChart');
 
@@ -255,6 +255,6 @@ new Chart(ctx2, {
             }
         }
     }
-}); -->
+});
 </script>
 <?= $this->endSection() ?>

@@ -809,7 +809,13 @@
             console.log("Materials",data);
             let html = '';
             data.forEach(row => {
-                var unit = row.item.unit?row.item.unit.name:'';
+                // var unit = row.item.unit?row.item.unit.name:'';
+                var item = row.item || {};
+                var unit = item.unit ? item.unit.name : '';
+                var itemName = item.name || 'Item unavailable';
+                var components = item.components && item.components.trim() !== ''
+                    ? item.components
+                    : 'Not available';
 
                 html += `
                 <tr                 
@@ -820,7 +826,7 @@
                     <td class="item_name" 
                         data-bs-toggle="collapse" 
                         data-bs-target="#detail-${row.id}" 
-                        style="cursor:pointer">${row.item.name}</td>
+                        style="cursor:pointer">${itemName}</td>
                     <td class="unit">${unit}</td>
                     <td contenteditable="true" class="quantity">${row.qty}</td>
                     <td contenteditable="true" class="unit_price">${row.unit_price}</td>
@@ -830,7 +836,7 @@
                     <td colspan="8" class="p-0">
                         <div class="collapse" id="detail-${row.id}">
                             <div class="p-3 component-${row.id} d-flex justify-content-center align-items-center text-center">
-                                ${row.item.components && row.item.components.trim() !== '' ? row.item.components : 'Not available'}
+                                ${components}
                             </div>
                         </div>
                     </td>

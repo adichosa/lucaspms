@@ -8,11 +8,13 @@ use CodeIgniter\Controller;
 use CodeIgniter\I18n\Time;
 use Firebase\JWT\JWT;
 
+
 class Login extends BaseController
 {
 
     public $siteKey;
     public $secretKey;
+    protected $db;
 
     public function __construct()
     {
@@ -20,6 +22,8 @@ class Login extends BaseController
 
         $this->siteKey = $config->siteKey;
         $this->secretKey = $config->secretKey;
+
+        $this->db = \Config\Database::connect();
     }
 
     public function index(): string
@@ -83,7 +87,13 @@ class Login extends BaseController
             }         
 
             $userModel = new UserModel();
-            $user = $userModel->where('email', $email)->first();
+            // $user = $userModel->where('email', $email)->first();
+            $user = $userModel
+                ->where('email IS NOT NULL')
+                ->where('email !=', '')
+                ->where('email', $email)
+                ->first();
+                
 
             if (!$user) {
                 return $this->response->setJSON([
@@ -104,6 +114,31 @@ class Login extends BaseController
                     'status' => 'error',
                     'message' => 'Invalid email or password.'
                 ]);
+            }
+
+            $isSuperAdmin = (int) ($user['is_super_admin'] ?? 0) === 1;
+            $tenantId = $user['tenant_id'] ?? null;
+
+            if (!$isSuperAdmin) {
+
+                if (empty($tenantId)) {
+                    return $this->response->setJSON([
+                        'status' => 'error',
+                        'message' => 'Your account is not assigned to a company. Please contact the administrator.'
+                    ]);
+                }
+
+                $tenant = $this->db->table('tenants')
+                    ->where('id', $tenantId)
+                    ->get()
+                    ->getRowArray();
+
+                if (!$tenant || $tenant['status'] !== 'active') {
+                    return $this->response->setJSON([
+                        'status' => 'error',
+                        'message' => 'Your company account is inactive or suspended. Please contact the administrator.'
+                    ]);
+                }
             }
 
             // Regenerate session ID after successful authentication
@@ -129,7 +164,11 @@ class Login extends BaseController
 
             $settingsModel = new SettingsModel();
 
-            $settings = $settingsModel->findAll();
+            // $settings = $settingsModel->findAll();
+            $settings = $isSuperAdmin
+                ? []
+                : $settingsModel->getTenantSettings((int) $tenantId);
+                
             $forms=[];
             foreach ($settings as $key => $value) {
                 switch($value['form_name']){
@@ -190,8 +229,16 @@ class Login extends BaseController
                 }
             }
 
+            // $loginLogModel->insert([
+            //     'user_id'    => $user['id'],
+            //     'ip_address' => $this->request->getIPAddress(),
+            //     'user_agent' => $isBot ? 'BOT' : $userAgent,
+            //     'logged_at'  => Time::now()->getTimestamp()
+            // ]);
+
             $loginLogModel->insert([
                 'user_id'    => $user['id'],
+                'tenant_id'  => $isSuperAdmin ? null : $tenantId,
                 'ip_address' => $this->request->getIPAddress(),
                 'user_agent' => $isBot ? 'BOT' : $userAgent,
                 'logged_at'  => Time::now()->getTimestamp()
@@ -214,6 +261,8 @@ class Login extends BaseController
                 'role_id'           => $user['role_id'],
                 'access_rights'     => $user['access_rights'],
                 'created_at'        => $user['created_at'],
+                'tenant_id'      => $isSuperAdmin ? null : (int) $tenantId,
+                'is_super_admin' => $isSuperAdmin,
   
             ];
 
@@ -242,35 +291,8 @@ class Login extends BaseController
         $passwrd = 'abc';
         $passwrd_enc = password_hash($passwrd, PASSWORD_DEFAULT);
         return "Password: $passwrd\nEnc: $passwrd_enc\nPassword Verify: ".password_verify("abc", $passwrd_enc);
-        // return view('test');
+        
     }
-
-    // public function logout(): string
-    // {
-
-
-
-    //     session()->destroy();
-
-    //     // echo '<pre>';
-    //     // print_r(session()->get());
-    //     // echo '</pre>';
-
-    //     (new LoginLogModel())->insert([
-    //         'user_id'    => session('user_id'),
-    //         'ip_address' => $this->request->getIPAddress(),
-    //         'user_agent' => 'LOGOUT',
-    //         'logged_at'  => Time::now()->getTimestamp()
-    //     ]);
-
-    //     // return view('login');
-    //     return view('login',
-    //         [
-    //             'siteKey'   => $this->siteKey,
-    //             'secretKey' => $this->secretKey
-    //         ]
-    //     );
-    // }
 
 
     public function logout(): string
@@ -278,8 +300,18 @@ class Login extends BaseController
         $userId = session('user_id');
 
         // Log before destroying session
+        // (new LoginLogModel())->insert([
+        //     'user_id'    => $userId,
+        //     'ip_address' => $this->request->getIPAddress(),
+        //     'user_agent' => 'LOGOUT',
+        //     'logged_at'  => Time::now()->getTimestamp()
+        // ]);
+
         (new LoginLogModel())->insert([
             'user_id'    => $userId,
+            'tenant_id'  => session('is_super_admin')
+                ? null
+                : session('tenant_id'),
             'ip_address' => $this->request->getIPAddress(),
             'user_agent' => 'LOGOUT',
             'logged_at'  => Time::now()->getTimestamp()

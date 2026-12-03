@@ -490,7 +490,6 @@ $routes->group('report', ['filter' => 'auth'],function ($routes) {
 
 
 
-
 $routes->group('superadmin', [
     'filter' => 'superadmin'
 ], function($routes) {
@@ -509,6 +508,17 @@ $routes->group('superadmin', [
     $routes->get('tenants/(:num)/users/create', 'SuperAdmin\TenantUsers::create/$1');
     $routes->post('tenants/(:num)/users/store', 'SuperAdmin\TenantUsers::store/$1');
 
+    
+
 });
 
 
+$routes->post(
+    'superadmin/tenants/manage/(:num)',
+    'SuperAdmin\Tenants::manage/$1'
+);
+
+$routes->post(
+    'superadmin/tenants/exit-manage',
+    'SuperAdmin\Tenants::exitManage'
+);

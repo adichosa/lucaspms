@@ -185,4 +185,58 @@ class Tenants extends BaseController
         return redirect()->to(base_url('superadmin/tenants'))
             ->with('success', 'Tenant status updated.');
     }
+
+
+/**
+ * Enter a tenant's management context
+ */
+public function manage($id)
+{
+    // Only superadmin can manage tenant contexts
+    if ((int) session()->get('is_super_admin') !== 1) {
+        return redirect()->to(base_url('login'));
+    }
+
+    $tenant = $this->db->table('tenants')
+        ->where('id', $id)
+        ->where('status', 'active')
+        ->get()
+        ->getRowArray();
+
+    if (!$tenant) {
+        return redirect()->to(base_url('superadmin/tenants'))
+            ->with('error', 'Tenant not found or is not active.');
+    }
+
+    // Store the selected tenant separately.
+    // Do NOT modify the superadmin's actual tenant_id.
+    session()->set([
+        'active_tenant_id'   => (int) $tenant['id'],
+        'active_tenant_name' => $tenant['company_name'],
+        'active_tenant_code' => $tenant['company_code']
+    ]);
+
+    return redirect()->to(base_url('projects'))
+        ->with('success', 'Now managing ' . $tenant['company_name']);
+}
+
+/**
+ * Exit the selected tenant context
+ */
+public function exitManage()
+{
+    if ((int) session()->get('is_super_admin') !== 1) {
+        return redirect()->to(base_url('login'));
+    }
+
+    session()->remove([
+        'active_tenant_id',
+        'active_tenant_name',
+        'active_tenant_code'
+    ]);
+
+    return redirect()->to(base_url('superadmin/tenants'))
+        ->with('success', 'You have exited the tenant workspace.');
+}
+
 }

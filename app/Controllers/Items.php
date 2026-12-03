@@ -247,28 +247,66 @@ class Items extends Controller
         return redirect()->to(base_url('/items?search=' . $this->request->getVar('search')));
     }
 
+    // public function fetchItems()
+    // {
+    //     $search = $this->request->getVar('search');
+        
+    //     if ($search) {
+    //         $data = $this->itemModel
+    //         ->select('id, description as text')
+    //         ->like('name', $search)
+    //         ->orLike('description', $search)
+    //         ->orderBy('name', 'ASC')
+    //         ->findAll();
+    //     } else {
+    //         $data = $this->itemModel
+    //         ->select('id, description as text')
+    //         ->orderBy('name', 'ASC')
+    //         ->findAll();
+    //     }
+
+    //     // Return JSON
+    //     return $this->response->setJSON(['results'=>$data]);
+    // }
+
     public function fetchItems()
     {
         $search = $this->request->getVar('search');
-        
-        if ($search) {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            ->like('name', $search)
-            ->orLike('description', $search)
-            ->orderBy('name', 'ASC')
-            ->findAll();
-        } else {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            ->orderBy('name', 'ASC')
-            ->findAll();
+
+        // Resolve effective tenant
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'results' => [],
+                'error' => 'Please select a tenant first.'
+            ]);
         }
 
-        // Return JSON
-        return $this->response->setJSON(['results'=>$data]);
-    }
+        // Restrict results to the active tenant
+        $builder = $this->itemModel
+            ->select('id, description as text')
+            ->where('tenant_id', $tenantId);
 
+        if (!empty($search)) {
+            $builder->groupStart()
+                ->like('name', $search)
+                ->orLike('description', $search)
+                ->groupEnd();
+        }
+
+        $data = $builder
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        return $this->response->setJSON([
+            'results' => $data
+        ]);
+    }
 
     public function fetchItems2()
     {
@@ -317,67 +355,145 @@ class Items extends Controller
         return $this->response->setJSON($data);
     }
 
+    // public function fetchItems5()
+    // {
+    //     $search = $this->request->getVar('search');        
+        
+    //     if ($search) {
+    //         $data = $this->itemModel
+    //         ->select('id, description as text')
+    //             // ->groupStart()
+    //             //     ->where('type!=', 'BOQ')
+    //             //     ->orWhere('type',NULL) 
+    //             // ->groupEnd()    
+    //             ->groupStart()
+    //                 ->like('description', $search)
+    //                 ->orLike('name', $search)
+    //             ->groupEnd()             
+    //         ->orderBy('description', 'ASC')
+    //         ->findAll();
+    //     } else {
+    //         $data = $this->itemModel
+    //         ->select('id, description as text')
+    //         // ->groupStart()
+    //         //         ->where('type!=', 'BOQ')
+    //         //         ->orWhere('type',NULL) 
+    //         //     ->groupEnd()                
+    //         ->orderBy('description', 'ASC')
+    //         ->findAll();
+    //     }
+
+    //     // Return JSON
+    //     return $this->response->setJSON(['results'=>$data]);
+    // }
+
     public function fetchItems5()
     {
-        $search = $this->request->getVar('search');        
-        
-        if ($search) {
-            $data = $this->itemModel
-            ->select('id, description as text')
-                // ->groupStart()
-                //     ->where('type!=', 'BOQ')
-                //     ->orWhere('type',NULL) 
-                // ->groupEnd()    
-                ->groupStart()
-                    ->like('description', $search)
-                    ->orLike('name', $search)
-                ->groupEnd()             
-            ->orderBy('description', 'ASC')
-            ->findAll();
-        } else {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            // ->groupStart()
-            //         ->where('type!=', 'BOQ')
-            //         ->orWhere('type',NULL) 
-            //     ->groupEnd()                
-            ->orderBy('description', 'ASC')
-            ->findAll();
+        $search = $this->request->getVar('search');
+
+        // Resolve effective tenant
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'results' => [],
+                'error' => 'Please select a tenant first.'
+            ]);
         }
 
-        // Return JSON
-        return $this->response->setJSON(['results'=>$data]);
+        // Always restrict items to the active tenant
+        $builder = $this->itemModel
+            ->select('id, description as text')
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->groupStart()
+                ->like('description', $search)
+                ->orLike('name', $search)
+                ->groupEnd();
+        }
+
+        $data = $builder
+            ->orderBy('description', 'ASC')
+            ->findAll();
+
+        return $this->response->setJSON([
+            'results' => $data
+        ]);
     }
+
+    // public function fetchItems6()
+    // {
+    //     $search = $this->request->getVar('search');
+                
+    //     if ($search) {
+    //         $data = $this->itemModel
+    //         ->select('id, description as text')
+    //             // ->groupStart()
+    //                 // ->where('type', 'BOQ')
+    //                 // ->orWhere('type',NULL) 
+    //             // ->groupEnd()    
+    //             ->groupStart()
+    //                 ->like('description', $search)
+    //                 ->orLike('name', $search)
+    //             ->groupEnd()             
+    //         ->orderBy('description', 'ASC')
+    //         ->findAll();
+    //     } else {
+    //         $data = $this->itemModel
+    //         ->select('id, description as text')
+    //         // ->groupStart()
+    //                 // ->where('type', 'BOQ')
+    //                 // ->orWhere('type',NULL) 
+    //             // ->groupEnd()                
+    //         ->orderBy('description', 'ASC')
+    //         ->findAll();
+    //     }
+
+    //     // Return JSON
+    //     return $this->response->setJSON(['results'=>$data]);
+    // }
 
     public function fetchItems6()
     {
         $search = $this->request->getVar('search');
-                
-        if ($search) {
-            $data = $this->itemModel
-            ->select('id, description as text')
-                // ->groupStart()
-                    // ->where('type', 'BOQ')
-                    // ->orWhere('type',NULL) 
-                // ->groupEnd()    
-                ->groupStart()
-                    ->like('description', $search)
-                    ->orLike('name', $search)
-                ->groupEnd()             
-            ->orderBy('description', 'ASC')
-            ->findAll();
-        } else {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            // ->groupStart()
-                    // ->where('type', 'BOQ')
-                    // ->orWhere('type',NULL) 
-                // ->groupEnd()                
-            ->orderBy('description', 'ASC')
-            ->findAll();
+
+        // Resolve effective tenant
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'results' => [],
+                'error' => 'Please select a tenant first.'
+            ]);
         }
 
-        // Return JSON
-        return $this->response->setJSON(['results'=>$data]);
+        // Restrict items to the active tenant
+        $builder = $this->itemModel
+            ->select('id, description as text')
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->groupStart()
+                ->like('description', $search)
+                ->orLike('name', $search)
+                ->groupEnd();
+        }
+
+        $data = $builder
+            ->orderBy('description', 'ASC')
+            ->findAll();
+
+        return $this->response->setJSON([
+            'results' => $data
+        ]);
     }
 }

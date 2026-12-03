@@ -68,10 +68,23 @@ class Projects extends Controller
         $model = new ProjectModel();
 
         // Default search term is empty
-        $searchTerm = $this->request->getGet('search') ?? '';
+        $searchTerm = $this->request->getGet('search') ?? '';       
 
-        // Paginate results, passing search term as filter
-        $data['projects'] = $model->search($searchTerm)->paginate(10);
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = (int) session()->get('tenant_id');
+
+        $model = $this->projectModel;        
+
+        if (!$isSuperAdmin) {
+            $model->where('tenant_id', $tenantId);
+        }
+
+        $projects = $model->search($searchTerm)->paginate(10);
+
+        $data['projects'] = $projects;
+        $data['pager'] = $model->pager;
+        
+
         foreach ($data['projects'] as $key => $value) 
         {           
 
@@ -141,7 +154,7 @@ class Projects extends Controller
             
         }
         
-        // disp($data);
+        
        
 
         // Pass pager
@@ -156,26 +169,83 @@ class Projects extends Controller
         return view('projects/index', $data);
     }
 
+    // public function fetch()
+    // {
+    //     $project_id = $this->request->getGet('project_id');
+    //     $model = new projectmaterialModel();
+    //     $materials = $model->search('project_id',$project_id);
+        
+    //     if (!empty($materials)){
+    //         foreach ($materials as $key => $value) {
+    //             // if (isset($value['item_id'])){
+    //                 $materials[$key]['item'] = $this->itemModel->find($value['item_id']);
+    //                 // $materials[$key]['item']['category'] = $this->categoryModel->find($data['category_id']);
+    //                 $materials[$key]['item']['unit'] = $this->unitModel->find(@$materials[$key]['item']['unit_id']);
+    //             // }
+    //         }
+    //     }
+        
+
+    //     return $this->response->setJSON($materials);
+
+    // }
+
+
     public function fetch()
     {
-        $project_id = $this->request->getGet('project_id');
-        $model = new projectmaterialModel();
-        $materials = $model->search('project_id',$project_id);
-        
-        if (!empty($materials)){
+        $projectId = (int) $this->request->getGet('project_id');
+
+        if (!$projectId) {
+            return $this->response->setStatusCode(400)
+                                ->setJSON(['error' => 'Invalid project ID']);
+        }
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = (int) session()->get('tenant_id');
+
+        // Verify project ownership first
+        $projectQuery = $this->projectModel->where('id', $projectId);
+
+        if (!$isSuperAdmin) {
+            $projectQuery->where('tenant_id', $tenantId);
+        }
+
+        $project = $projectQuery->first();
+
+        if (!$project) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+                'Project not found.'
+            );
+        }
+
+        // Retrieve materials belonging to this project
+        $model = new ProjectMaterialModel();
+
+        $materialQuery = $model->where('project_id', $projectId);
+
+        if (!$isSuperAdmin) {
+            $materialQuery->where('tenant_id', $tenantId);
+        }
+
+        $materials = $materialQuery->where('item_id IS NOT NULL')->findAll();
+
+        if (!empty($materials)) {
             foreach ($materials as $key => $value) {
-                // if (isset($value['item_id'])){
-                    $materials[$key]['item'] = $this->itemModel->find($value['item_id']);
-                    // $materials[$key]['item']['category'] = $this->categoryModel->find($data['category_id']);
-                    $materials[$key]['item']['unit'] = $this->unitModel->find(@$materials[$key]['item']['unit_id']);
-                // }
+
+                $materials[$key]['item'] = $this->itemModel
+                    ->where('tenant_id', $tenantId)
+                    ->find($value['item_id']);
+
+                if (!empty($materials[$key]['item'])) {
+                    $materials[$key]['item']['unit'] = $this->unitModel
+                        ->find($materials[$key]['item']['unit_id']);
+                }
             }
         }
-        
 
         return $this->response->setJSON($materials);
-
     }
+
 
     public function create()
     {
@@ -236,13 +306,29 @@ class Projects extends Controller
     public function store()
     {  
         $data=  $this->request->getJSON();    
-       
+         
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Please select a tenant first.'
+                ]);
+        }
         
         $code = $this->getValueByName($data, 'code');
 
-       
-
-        $exists = $this->projectModel->where('code', $code)->countAllResults() > 0;
+        // $exists = $this->projectModel->where('code', $code)->countAllResults() > 0;
+        $exists = $this->projectModel
+            ->where('tenant_id', $tenantId)
+            ->where('code', $code)
+            ->countAllResults() > 0;
 
         if ($exists) {
      
@@ -269,6 +355,7 @@ class Projects extends Controller
                 'resumption_date'   => $this->getValueByName($data, 'resumption_date'),
                 'time_extension'    => (float) $this->getValueByName($data, 'time_extension'),
                 'rcd'               => (float) $this->getValueByName($data, 'rcd'),
+                'tenant_id' => $tenantId,
             ]);
 
             $project_id = $this->projectModel->getInsertID();
@@ -290,49 +377,228 @@ class Projects extends Controller
         return null; // return null if not found
     }
 
+    // public function storeMaterials($rows)
+    // {
+    //     $model = new ProjectModel();        
+
+    //     $toInsert = [];
+    //     $toUpdate = [];
+
+    //     if (!empty($rows)){
+    //         foreach ($rows as $row) {
+    //             if (@$row->item_id){
+    //                 $data = [
+    //                     'project_id' => session()->get('project_id'),
+    //                     'item_id' => @$row->item_id,
+    //                     'qty' => @$row->quantity,
+    //                     'unit_price' => @$row->unit_price,
+    //                     'amount' => @$row->amount];
+
+    //                 if (empty($row->id) || $row->id === '—') {
+    //                     $toInsert[] = $data;
+    //                 } else {
+    //                     $data['id'] = $row->id;
+    //                     $toUpdate[] = $data;
+    //                 }
+    //             }
+    //         }
+
+    //         if (!empty($toInsert)) $this->projectmaterialModel->insertBatch($toInsert);
+    //         if (!empty($toUpdate)) $this->projectmaterialModel->updateBatch($toUpdate, 'id');
+
+
+    //         //remove project_id var from session after saving
+    //         if (session()->has('project_id')) {
+    //             session()->remove('project_id');
+    //         }
+    //     }
+
+    //     return $this->response->setJSON(['status' => 'success']);
+    // }
+
     public function storeMaterials($rows)
     {
-        $model = new ProjectModel();        
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        // Resolve the tenant currently being managed
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        
+
+        $projectId = (int) session()->get('project_id');
+
+        log_message('error', 'STORE MATERIALS DEBUG: ' . json_encode([
+            'tenant_id_resolved' => $tenantId,
+            'project_id' => $projectId
+        ]));
+
+        log_message('error', 'PROJECT OWNERSHIP DEBUG: ' . json_encode([
+            'project_found' => !empty($project),
+            'project_tenant_id' => $project['tenant_id'] ?? null
+        ]));
+
+        if ($tenantId <= 0 || $projectId <= 0) {
+            session()->remove('project_id');
+
+            return $this->response->setStatusCode(403)->setJSON([
+                'status' => 'error',
+                'message' => 'Invalid tenant or project context.'
+            ]);
+        }
+
+        // // Verify that the project belongs to the current tenant
+        // $projectModel = new ProjectModel();
+
+        // $project = $projectModel
+        //     ->where('id', $projectId)
+        //     ->where('tenant_id', $tenantId)
+        //     ->first();
+        $db = \Config\Database::connect();
+
+        $project = $db->table('projects')
+            ->where('id', $projectId)
+            ->where('tenant_id', $tenantId)
+            ->get()
+            ->getRowArray();
+
+        if (!$project) {
+            session()->remove('project_id');
+
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Project not found.'
+            ]);
+        }
 
         $toInsert = [];
         $toUpdate = [];
 
-        if (!empty($rows)){
+        if (!empty($rows)) {
             foreach ($rows as $row) {
-                if (@$row->item_id){
-                    $data = [
-                        'project_id' => session()->get('project_id'),
-                        'item_id' => @$row->item_id,
-                        'qty' => @$row->quantity,
-                        'unit_price' => @$row->unit_price,
-                        'amount' => @$row->amount];
 
-                    if (empty($row->id) || $row->id === '—') {
-                        $toInsert[] = $data;
-                    } else {
-                        $data['id'] = $row->id;
-                        $toUpdate[] = $data;
+                $itemId = (int) ($row->item_id ?? 0);
+
+                log_message('error', 'ITEM VALIDATION DEBUG: ' . json_encode([
+                    'item_id' => $itemId,
+                    'tenant_id' => $tenantId,
+                    'item_found' => !empty($item),
+                    'item_tenant_id' => $item['tenant_id'] ?? null
+                ]));
+
+                if ($itemId <= 0) {
+                    continue;
+                }
+
+                // Verify that the item belongs to this tenant
+                $itemModel = new \App\Models\ItemModel();
+
+                $item = $itemModel
+                    ->where('id', $itemId)
+                    ->where('tenant_id', $tenantId)
+                    ->first();
+
+                if (!$item) {
+                    session()->remove('project_id');
+
+                    return $this->response->setStatusCode(403)->setJSON([
+                        'status' => 'error',
+                        'message' => 'Invalid item or unauthorized item access.'
+                    ]);
+                }
+
+                $data = [
+                    'tenant_id' => $tenantId,
+                    'project_id' => $projectId,
+                    'item_id' => $itemId,
+                    'qty' => $row->quantity ?? 0,
+                    'unit_price' => $row->unit_price ?? 0,
+                    'amount' => $row->amount ?? 0
+                ];
+
+                $materialId = (int) ($row->id ?? 0);
+
+                log_message('error', 'MATERIAL VALIDATION DEBUG: ' . json_encode([
+                    'material_id' => $materialId,
+                    'project_id' => $projectId,
+                    'tenant_id' => $tenantId,
+                    'material_found' => !empty($existingMaterial),
+                    'material_tenant_id' => $existingMaterial['tenant_id'] ?? null,
+                    'material_project_id' => $existingMaterial['project_id'] ?? null
+                ]));
+
+                if ($materialId <= 0 || ($row->id ?? null) === '—') {
+
+                    $toInsert[] = $data;
+
+                } else {
+
+                    // Verify that the existing material belongs to this project
+                    $materialModel = new \App\Models\ProjectMaterialModel();
+
+                    $existingMaterial = $materialModel
+                        ->where('id', $materialId)
+                        ->where('project_id', $projectId)
+                        ->where('tenant_id', $tenantId)
+                        ->first();
+
+                    if (!$existingMaterial) {
+                        session()->remove('project_id');
+
+                        return $this->response->setStatusCode(403)->setJSON([
+                            'status' => 'error',
+                            'message' => 'Unauthorized project material update.'
+                        ]);
                     }
+
+                    $data['id'] = $materialId;
+                    $toUpdate[] = $data;
                 }
             }
 
-            if (!empty($toInsert)) $this->projectmaterialModel->insertBatch($toInsert);
-            if (!empty($toUpdate)) $this->projectmaterialModel->updateBatch($toUpdate, 'id');
+            if (!empty($toInsert)) {
+                $this->projectmaterialModel->insertBatch($toInsert);
+            }
 
-
-            //remove project_id var from session after saving
-            if (session()->has('project_id')) {
-                session()->remove('project_id');
+            if (!empty($toUpdate)) {
+                $this->projectmaterialModel->updateBatch($toUpdate, 'id');
             }
         }
 
-        return $this->response->setJSON(['status' => 'success']);
+        // Remove temporary project ID
+        session()->remove('project_id');
+
+        return $this->response->setJSON([
+            'status' => 'success'
+        ]);
     }
 
     public function edit($id) 
     {
         $data['title'] = 'Edit Project';
-        $data['project'] = $this->projectModel->find($id);
+        // $data['project'] = $this->projectModel->find($id);
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = (int) session()->get('tenant_id');
+
+        if ($isSuperAdmin) {
+            $project = $this->projectModel->find($id);
+        } else {
+            $project = $this->projectModel
+                ->where('tenant_id', $tenantId)
+                ->find($id);
+        }
+
+        if (!$project) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+                'Project not found.'
+            );
+        }
+
+        $data['project'] = $project;
+
+
+
         $data['project']['client'] =  $this->clientModel->find($data['project']['client_id']);
         $data['project']['contractor'] =  $this->contractorModel->find($data['project']['contractor_id']);
         //$data['project']['materials'] =  $this->projectmaterialModel->search2('project_id',$data['project']['id']);
@@ -429,16 +695,63 @@ class Projects extends Controller
 
     public function update($id)
     {
+        log_message('error', 'PROJECT UPDATE DEBUG: ' . json_encode([
+            'project_id' => $id,
+            'is_super_admin' => session()->get('is_super_admin'),
+            'tenant_id' => session()->get('tenant_id'),
+            'active_tenant_id' => session()->get('active_tenant_id'),
+            'project_id_session' => session()->get('project_id')
+        ]));
 
-        $data=  $this->request->getJSON(); 
-       
-        $res = $this->projectModel->update($id, [
-            'code'              => $this->getValueByName($data, 'code'),  
-            'name'              => $this->getValueByName($data, 'name'),           
-            'description'       => $this->getValueByName($data, 'description'),  
+
+        $id = (int) $id;
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        // Resolve active tenant
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0 || $id <= 0) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status' => 'error',
+                'message' => 'Invalid tenant or project context.'
+            ]);
+        }
+
+        // Verify project ownership
+        $projectModel = new ProjectModel();
+
+        $project = $projectModel
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$project) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Project not found.'
+            ]);
+        }
+
+        $data = $this->request->getJSON();
+
+        if (!$data) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'status' => 'error',
+                'message' => 'Invalid request data.'
+            ]);
+        }
+
+        // Update project
+        $res = $projectModel->update($id, [
+            'code'              => $this->getValueByName($data, 'code'),
+            'name'              => $this->getValueByName($data, 'name'),
+            'description'       => $this->getValueByName($data, 'description'),
             'client_id'         => (int) $this->getValueByName($data, 'client'),
             'contractor_id'     => (int) $this->getValueByName($data, 'contractor'),
-            'status'            => $this->getValueByName($data, 'status'),                
+            'status'            => $this->getValueByName($data, 'status'),
             'project_location'  => $this->getValueByName($data, 'project_location'),
             'abc'               => (float) $this->getValueByName($data, 'abc'),
             'occ'               => (float) $this->getValueByName($data, 'occ'),
@@ -451,20 +764,23 @@ class Projects extends Controller
             'suspension_date'   => $this->getValueByName($data, 'suspension_date'),
             'resumption_date'   => $this->getValueByName($data, 'resumption_date'),
             'time_extension'    => (float) $this->getValueByName($data, 'time_extension'),
-            'rcd'               => (float) $this->getValueByName($data, 'rcd'),
-          
+            'rcd'               => (float) $this->getValueByName($data, 'rcd')
         ]);
 
-        if ($res){
-            // $project_id = $this->getValueByName($data, 'id');
-
-            session()->set('project_id', $id );
-            $this->storeMaterials( $this->getValueByName($data, 'materials') );
+        if (!$res) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status' => 'error',
+                'message' => 'Unable to update project.'
+            ]);
         }
-          
 
-        // return redirect()->to(base_url('/projects'))->with('success', 'Project updated successfully');
-        return $this->response->setJSON(['status' => 'success']);
+        // Set project context for storeMaterials()
+        session()->set('project_id', $id);
+
+        // Save project materials
+        return $this->storeMaterials(
+            $this->getValueByName($data, 'materials')
+        );
     }
 
     public function delete($id)

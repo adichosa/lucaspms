@@ -9,7 +9,7 @@ class ProjectMaterialModel extends Model
     protected $table = 'project_materials';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'project_id','item_id','qty','amount','unit_price'
+        'project_id','item_id','qty','amount','unit_price','tenant_id'
     ];
 
     public function search2($searchTerm = '')

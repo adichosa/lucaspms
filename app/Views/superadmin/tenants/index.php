@@ -82,7 +82,20 @@
 
                                     <td>
                                         <div class="d-flex gap-1">
+                                            <form method="post"
+                                                action="<?= base_url('superadmin/tenants/manage/'.$tenant['id']) ?>">
 
+                                                <?= csrf_field() ?>
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-success"
+                                                        title="Manage Tenant"
+                                                        <?= $tenant['status'] !== 'active' ? 'disabled' : '' ?>>
+
+                                                    <i class="bi bi-box-arrow-in-right"></i>
+                                                </button>
+                                            </form>
+                                            
                                             <a href="<?= base_url('superadmin/tenants/edit/'.$tenant['id']) ?>"
                                                class="btn btn-sm btn-outline-primary"
                                                title="Edit">

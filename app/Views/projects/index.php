@@ -64,6 +64,7 @@
       
         <td>
             <?php if (!$p['special']){?>
+            
             <a href="<?= base_url('projects/edit/'.$p['id']) ?>" class="btn btn-sm btn-warning"><i class="bi bi-pencil-fill"></i></a>
             <a href="<?= base_url('projects/delete/'.$p['id']) ?>" class="btn btn-sm btn-danger <?=GotAccess('RS',0,1,0)?>" onclick="return confirm('Delete this project?')"><i class="bi bi-trash"></i></a>
             <?php }?>
@@ -74,7 +75,9 @@
 </table>
 
 
-<?php if ($pager->getPageCount() > 1 ):?>
+<?php if ($pager->getPageCount()> 1 ):?>
+
+   
 <?= $pager->links() ?>
 <?php endif;?>
 <?= $this->endSection() ?>
