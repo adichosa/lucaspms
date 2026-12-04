@@ -52,7 +52,6 @@ header {
     padding-bottom: 0;
 }
 
-
 footer {
     position: fixed;
     bottom: 0;

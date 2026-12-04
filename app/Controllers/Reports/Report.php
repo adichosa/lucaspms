@@ -262,6 +262,9 @@ class Report extends BaseController
             }
         }
 
+        $rs['e']['name'] = @$this->equipmentModel->find($rs['equipment_id'])['name'];
+        $rs['e']['plate_no'] = @$this->equipmentModel->find($rs['equipment_id'])['plate_no'];
+
         // dd($rs);
 
         $data = [
@@ -316,6 +319,7 @@ class Report extends BaseController
         $projects=[];
         $categories=[];
         $rss=[];
+        $rss_o=[];
 
         foreach ($pos as $key2 => $po) {
             $detail=[]; 
@@ -377,6 +381,7 @@ class Report extends BaseController
             }
             
             array_push($rss, $this->rsModel->find($po['rs_id'])['rs_no']);
+            array_push($rss_o, $this->rsModel->find($po['rs_id']));
             
         }
 
@@ -391,12 +396,19 @@ class Report extends BaseController
             }
         }
 
+       
+
         
+        foreach ($rss_o as $key => $value) {
+            $rss_o[$key]['e']['name'] = @$this->equipmentModel->find($value['equipment_id'])['name'];
+            $rss_o[$key]['e']['plate_no'] = @$this->equipmentModel->find($value['equipment_id'])['plate_no'];
+        }
 
-
+        $po['rss_o'] = $rss_o;
         $po['project'] = implode(', ', $projects);
 
         $po['detail']=$details;
+
         $po['rs']= implode(', ', $rss);
 
 

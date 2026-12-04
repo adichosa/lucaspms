@@ -137,6 +137,23 @@ th, td {
     padding: 3px;
 }
 
+.items-table-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.floating-text {
+    position: absolute;
+    top: 8%;
+    left: 33%;
+    /* transform: translate(-50%, -50%) rotate(-30deg); */
+    font-size: 8px;
+    font-weight: bold;
+    color: blue;
+    z-index: 100;
+    white-space: nowrap;
+}
+
 </style>
 </head>
 
@@ -250,29 +267,41 @@ th, td {
         </ul>
 
         <!-- ListItems-->
-        <table class="items-table">
-            <thead>
-                <tr>
-                    <th style="width:44%;">DESCRIPTION OF ITEM</th>
-                    <th style="width:10%;">QTY</th>
-                    <th style="width:12%;">UNIT</th>
-                    <th style="width:14%;">PO#</th>
-                    <th style="width:20%;">REMARKS</th>
-                </tr>
-            </thead>
+        <div class="items-table-wrapper">
 
-            <tbody>
-                <?php foreach ($items as $key => $value) { ?>
+            <div class="floating-text text-center">
+
+               
+                <p><?=$rs['e']['name']?>  -  <?=$rs['e']['plate_no']?><br /> 
+                
+
+
+                    
+            </div>
+            <table class="items-table">
+                <thead>
                     <tr>
-                        <td><?=$value['item']['description']?></td>
-                        <td class="text-center"><?=$value['qty']?></td>
-                        <td class="text-center"><?=$value['item']['unit']['name']?></td>
-                        <td class="text-center"><?=@$value['po']['po_no']?></td>
-                        <td><?=$value['remarks']?></td>
+                        <th style="width:44%;">DESCRIPTION OF ITEM</th>
+                        <th style="width:10%;">QTY</th>
+                        <th style="width:12%;">UNIT</th>
+                        <th style="width:14%;">PO#</th>
+                        <th style="width:20%;">REMARKS</th>
                     </tr>
-                <?php } ?>
-            </tbody>
-        </table>
+                </thead>
+
+                <tbody>
+                    <?php foreach ($items as $key => $value) { ?>
+                        <tr>
+                            <td><?=$value['item']['description']?></td>
+                            <td class="text-center"><?=$value['qty']?></td>
+                            <td class="text-center"><?=$value['item']['unit']['name']?></td>
+                            <td class="text-center"><?=@$value['po']['po_no']?></td>
+                            <td><?=$value['remarks']?></td>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
 
         <?php if ($pageIndex < count($itemChunks) - 1)  { ?>
             <div style="page-break-after: always;"></div>

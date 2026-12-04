@@ -190,6 +190,23 @@ th, td {
     border-bottom: 1px solid #000;
 }
 
+.items-table-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.floating-text {
+    position: absolute;
+    top: 10%;
+    left: 33%;
+    /* transform: translate(-50%, -50%) rotate(-30deg); */
+    font-size: 8px;
+    font-weight: bold;
+    color: blue;
+    z-index: 100;
+    white-space: nowrap;
+}
+
 </style>
 </head>
 
@@ -248,16 +265,17 @@ th, td {
                     </td>
                     <td width="20%"></td>
                     <td width="30%"></td>
+                    
                 </tr>
 
                 <tr>
                     <td>Project/Warehouse Code:</td>
                     <td class="underline"><?=$po['project']?></td>
-                    <td>PO No.:</td>
-                    <!-- <td class="underline"><?=$po['po_no']?></td> -->
+                    <td>PO No.:</td>                    
                     <td class="underline">
                         <span class="po-number"><?=esc($po['po_no'])?></span>
                     </td>
+                    
                 </tr>
 
                 <tr>
@@ -314,69 +332,83 @@ th, td {
                 <?php }?>
             </ul>
 
-            <table class="items-table">
-                <thead>
-                    <tr>
-                        <th>Item Description</th>
-                        <th>Quantity</th>
-                        <th>Unit</th>
-                        <th>Unit Price</th>
-                        <th>Amount</th>
-                    </tr>
-                </thead>
+            <div class="items-table-wrapper">
 
-                <tbody>
-                    
+                <div class="floating-text text-center">
 
-                    <?php foreach ($items as $value) { ?>
-                        <?php $amount = $value['price'] * $value['qty']; ?>
-                        <?php $total += $amount; ?>
-
-                        <tr>
-                            <td class="text-center">
-                                <?=$value['item']['description']?>
-                            </td>
-
-                            <td class="text-center"><?=$value['qty']?></td>
-
-                            <td class="text-center">
-                                <?=$value['item']['unit']['name']?>
-                            </td>
-
-                            <td class="text-center">
-                                <?=number_format($value['price'], 2)?>
-                            </td>
-
-                            <td class="text-center">
-                                <?=number_format($amount, 2)?>
-                            </td>
-                        </tr>
+                    <?php foreach($po['rss_o'] as $k=>$v){?>
+                        <p><?=$v['e']['name']?>  -  <?=$v['e']['plate_no']?><br /> 
                     <?php } ?>
-                </tbody>
 
-                <?php if ($pageIndex == count($itemChunks) - 1) { ?>
-                    <tfoot>
+
+                                       
+                    <?=$po['remarks'];?></p>
+                </div>
+                <table class="items-table">
+                    <thead>
                         <tr>
-                            <td><strong>Total:</strong></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td class="text-center">
-                                <strong>
-                                    <?=number_format($total, 2)?>
-                                </strong>
-                            </td>
+                            <th>Item Description</th>
+                            <th>Quantity</th>
+                            <th>Unit</th>
+                            <th>Unit Price</th>
+                            <th>Amount</th>                        
                         </tr>
-                    </tfoot>
-                <?php } ?>
-            </table>
-            
+                    </thead>
+
+                    <tbody>
+                        
+
+                        <?php foreach ($items as $value) { ?>
+                            <?php $amount = $value['price'] * $value['qty']; ?>
+                            <?php $total += $amount; ?>
+
+                            <tr>
+                                <td class="text-center">
+                                    <?=$value['item']['description']?>
+                                </td>
+
+                                <td class="text-center"><?=$value['qty']?></td>
+
+                                <td class="text-center">
+                                    <?=$value['item']['unit']['name']?>
+                                </td>
+
+                                <td class="text-center">
+                                    <?=number_format($value['price'], 2)?>
+                                </td>
+
+                                <td class="text-center">
+                                    <?=number_format($amount, 2)?>
+                                </td>
+                            
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+
+                    <?php if ($pageIndex == count($itemChunks) - 1) { ?>
+                        <tfoot>
+                            <tr>
+                                <td><strong>Total:</strong></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>                            
+                                <td class="text-center">
+                                    <strong>
+                                        <?=number_format($total, 2)?>
+                                    </strong>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    <?php } ?>
+                </table>
+            </div>
         </div>
 
 
     <?php } ?>
 
     <div class="final-section">
+
         <div class="signatures-wrapper" >
             <table class="signatures">
                 <tr>
