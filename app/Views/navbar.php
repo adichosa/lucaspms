@@ -18,11 +18,50 @@
                   Contact Us
               </a>
             </li>
+
+
+            <li class="nav-item d-none d-md-block">
+            
+
+
+              <?php if (
+                  (int) session()->get('is_super_admin') === 1 &&
+                  (int) session()->get('active_tenant_id') > 0
+              ): ?>
+                  <span class="badge bg-info text-dark">
+                      Managing: <?= esc(session()->get('active_tenant_name')) ?>
+                  </span>
+              <?php endif; ?>
+            </li>
           </ul>
           <!--end::Start Navbar Links-->
 
           <!--begin::End Navbar Links-->
           <ul class="navbar-nav ms-auto">
+
+          <li class="nav-item">
+              <?php if (
+                  (int) session()->get('is_super_admin') === 1 &&
+                  (int) session()->get('active_tenant_id') > 0
+              ): ?>
+                  <form action="<?= base_url('superadmin/tenants/exit-manage') ?>"
+                        method="POST"
+                        class="d-inline">
+
+                      <?= csrf_field() ?>
+
+                      <!-- <button type="submit" class="btn btn-warning btn-sm">
+                          <i class="fas fa-sign-out-alt"></i>
+                          Exit Workspace
+                      </button> -->
+                      <button type="submit" class="btn btn-warning btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i>
+                        Exit Workspace
+                    </button>
+                  </form>
+              <?php endif; ?>
+            </li>
+
             <!--begin::Navbar Search-->
             <li class="nav-item">
               <a class="nav-link" data-widget="navbar-search" href="#" role="button">
@@ -31,7 +70,6 @@
             </li>
             <!--end::Navbar Search-->
 
-            
             
 
             <!--begin::Fullscreen Toggle-->

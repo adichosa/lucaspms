@@ -115,22 +115,35 @@ class Units extends Controller
     public function fetchUnits()
     {
         $search = $this->request->getVar('search');
-        
-        if ($search) {
-            $data = $this->unitModel
-            ->select('id, name as text')
-            ->like('name', $search)
-            ->orderBy('name', 'ASC')
-            ->findAll();
-        } else {
-            $data = $this->unitModel
-            ->select('id, name as text')
-            ->orderBy('name', 'ASC')
-            ->findAll();
+
+        // Resolve active tenant
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([
+                'results' => []
+            ]);
         }
 
-        // Return JSON
-        return $this->response->setJSON(['results'=>$data]);
+        $builder = $this->unitModel
+            ->select('id, name as text')
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->like('name', $search);
+        }
+
+        $data = $builder
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        return $this->response->setJSON([
+            'results' => $data
+        ]);
     }
 
     

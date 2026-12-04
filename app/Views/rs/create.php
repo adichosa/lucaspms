@@ -855,8 +855,7 @@
                 ajax: {
                     url: "<?= base_url('units/fetch'); ?>",
                     dataType: 'json',
-                    // delay: 250,
-                    // processResults: data => data,
+                    
 
                     processResults: function (data) {
                         console.log(data);

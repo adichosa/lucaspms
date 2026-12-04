@@ -142,18 +142,54 @@ class Clients extends Controller
         return redirect()->to(base_url('/clients?search=' . $this->request->getVar('search')));
     }
 
+    // public function getClients()
+    // {
+    //     $search = $this->request->getVar('search');
+    //     $clientModel = new clientModel();
+
+    //     if ($search) {
+    //         $data = $clientModel->like('name', $search)->orderBy('name', 'ASC')->findAll();
+    //     } else {
+    //         $data = $clientModel->orderBy('name', 'ASC')->findAll();
+    //     }
+
+    //     // Return JSON
+    //     return $this->response->setJSON($data);
+    // }
+
+
     public function getClients()
     {
         $search = $this->request->getVar('search');
-        $clientModel = new clientModel();
 
-        if ($search) {
-            $data = $clientModel->like('name', $search)->orderBy('name', 'ASC')->findAll();
-        } else {
-            $data = $clientModel->orderBy('name', 'ASC')->findAll();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response
+                ->setStatusCode(403)
+                ->setJSON([
+                    'error' => 'Please select a tenant first.'
+                ]);
         }
 
-        // Return JSON
+        $clientModel = new \App\Models\ClientModel();
+
+        $builder = $clientModel
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->like('name', $search);
+        }
+
+        $data = $builder
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON($data);
     }
+
 }

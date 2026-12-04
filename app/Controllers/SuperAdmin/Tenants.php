@@ -1,5 +1,6 @@
 <?php
 namespace App\Controllers\SuperAdmin;
+use App\Models\SettingsModel;
 use App\Controllers\BaseController;
 
 class Tenants extends BaseController
@@ -215,6 +216,55 @@ public function manage($id)
         'active_tenant_name' => $tenant['company_name'],
         'active_tenant_code' => $tenant['company_code']
     ]);
+
+
+
+
+    $isSuperAdmin = session()->get('is_super_admin');
+    // Resolve effective tenant
+    $tenantId = $isSuperAdmin
+        ? (int) session()->get('active_tenant_id')
+        : (int) session()->get('tenant_id');
+
+    $settingsModel = new SettingsModel();
+
+    // Superadmin without an active tenant gets no tenant settings.
+    // Normal users and superadmins managing a tenant get that tenant's settings.
+    $settings = ($tenantId > 0)
+        ? $settingsModel->getTenantSettings($tenantId)
+        : [];
+
+    $forms = [];
+
+    foreach ($settings as $value) {
+        switch ($value['form_name']) {
+            case 'JO':
+                $forms['jo'] = $value;
+                break;
+
+            case 'RS':
+                $forms['rs'] = $value;
+                break;
+
+            case 'PO':
+                $forms['po'] = $value;
+                break;
+
+            case 'RIR':
+                $forms['rir'] = $value;
+                break;
+
+            case 'WRS':
+                $forms['wrs'] = $value;
+                break;
+
+            case 'Stock Cards':
+                $forms['stock-cards'] = $value;
+                break;
+        }
+    }
+
+    session()->set('settings', ['forms' => $forms]); 
 
     return redirect()->to(base_url('projects'))
         ->with('success', 'Now managing ' . $tenant['company_name']);

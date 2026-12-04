@@ -12,21 +12,38 @@ class ProjectMaterialModel extends Model
         'project_id','item_id','qty','amount','unit_price','tenant_id'
     ];
 
-    public function search2($searchTerm = '')
-    {
-        if (!empty($searchTerm)) {
-            return $this->select('*')
-                ->where('project_id',$searchTerm)
-                ->groupStart()
-                    ->like('name', $searchTerm)
-                    ->orLike('description', $searchTerm)
-                    ->orLike('status', $searchTerm)
-                ->groupEnd();
+    // public function search2($searchTerm = '')
+    // {
+    //     if (!empty($searchTerm)) {
+    //         return $this->select('*')
+    //             ->where('project_id',$searchTerm)
+    //             ->groupStart()
+    //                 ->like('name', $searchTerm)
+    //                 ->orLike('description', $searchTerm)
+    //                 ->orLike('status', $searchTerm)
+    //             ->groupEnd();
                         
 
+    //     }
+    //     return $this; // No search term, return all records
+    // }
+
+
+    public function search2($projectId = 0, $tenantId = 0)
+    {
+        $projectId = (int) $projectId;
+        $tenantId = (int) $tenantId;
+
+        // Do not return anything without valid tenant/project IDs
+        if ($projectId <= 0 || $tenantId <= 0) {
+            return $this->where('1 = 0', null, false);
         }
-        return $this; // No search term, return all records
+
+        return $this
+            ->where('tenant_id', $tenantId)
+            ->where('project_id', $projectId);
     }
+
 
     public function search($field, $value)
     {

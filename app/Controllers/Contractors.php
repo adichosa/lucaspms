@@ -248,18 +248,54 @@ class Contractors extends Controller
         return redirect()->to(base_url('/contractors?search=' . $this->request->getVar('search')));
     }
 
+    // public function getContractors()
+    // {
+    //     $search = $this->request->getVar('search');
+    //     $contractorModel = new contractorModel();
+
+    //     if ($search) {
+    //         $data = $contractorModel->like('name', $search)->orderBy('name', 'ASC')->findAll();
+    //     } else {
+    //         $data = $contractorModel->orderBy('name', 'ASC')->findAll();
+    //     }
+
+    //     // Return JSON
+    //     return $this->response->setJSON($data);
+    // }
+
+
     public function getContractors()
     {
         $search = $this->request->getVar('search');
-        $contractorModel = new contractorModel();
 
-        if ($search) {
-            $data = $contractorModel->like('name', $search)->orderBy('name', 'ASC')->findAll();
-        } else {
-            $data = $contractorModel->orderBy('name', 'ASC')->findAll();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response
+                ->setStatusCode(403)
+                ->setJSON([
+                    'error' => 'Please select a tenant first.'
+                ]);
         }
 
-        // Return JSON
+        $contractorModel = new \App\Models\ContractorModel();
+
+        $builder = $contractorModel
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->like('name', $search);
+        }
+
+        $data = $builder
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON($data);
     }
+
 }

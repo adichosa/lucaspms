@@ -9,7 +9,7 @@ class CategoryModel extends Model
     protected $table = 'categories';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'name', 'description'
+        'name', 'description','tenant_id'
     ];
 
     public function search($searchTerm = '')

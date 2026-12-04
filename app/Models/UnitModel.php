@@ -9,7 +9,7 @@ class UnitModel extends Model
     protected $table = 'units';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'name', 'description'
+        'name', 'description','tenant_id'
     ];
 
     public function search($searchTerm = '')

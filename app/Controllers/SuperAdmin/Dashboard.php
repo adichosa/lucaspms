@@ -7,6 +7,10 @@ class Dashboard extends BaseController
 {
     public function index()
     {
+
+
+        
+
         $db = \Config\Database::connect();
 
         $data = [

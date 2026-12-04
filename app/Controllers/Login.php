@@ -162,45 +162,56 @@ class Login extends BaseController
 
             // dd(session()->get());
 
+
+            
+
+            // Resolve effective tenant
+            $tenantId = $isSuperAdmin
+                ? (int) session()->get('active_tenant_id')
+                : (int) session()->get('tenant_id');
+
             $settingsModel = new SettingsModel();
 
-            // $settings = $settingsModel->findAll();
-            $settings = $isSuperAdmin
-                ? []
-                : $settingsModel->getTenantSettings((int) $tenantId);
-                
-            $forms=[];
-            foreach ($settings as $key => $value) {
-                switch($value['form_name']){
+            // Superadmin without an active tenant gets no tenant settings.
+            // Normal users and superadmins managing a tenant get that tenant's settings.
+            $settings = ($tenantId > 0)
+                ? $settingsModel->getTenantSettings($tenantId)
+                : [];
+
+            $forms = [];
+
+            foreach ($settings as $value) {
+                switch ($value['form_name']) {
                     case 'JO':
-                        $forms['jo']= $value;
+                        $forms['jo'] = $value;
                         break;
+
                     case 'RS':
-                        $forms['rs']= $value;
+                        $forms['rs'] = $value;
                         break;
+
                     case 'PO':
-                        $forms['po']= $value;
+                        $forms['po'] = $value;
                         break;
+
                     case 'RIR':
-                        $forms['rir']= $value;
+                        $forms['rir'] = $value;
                         break;
+
                     case 'WRS':
-                        $forms['wrs']= $value;
+                        $forms['wrs'] = $value;
                         break;
+
                     case 'Stock Cards':
-                        $forms['stock-cards']= $value;
+                        $forms['stock-cards'] = $value;
                         break;
                 }
             }
-            session()->set('settings',       ['forms'=>$forms]);  
+
+            session()->set('settings', ['forms' => $forms]); 
             
             $loginLogModel = new LoginLogModel();
-            // $loginLogModel->insert([
-            //     'user_id'    => $user['id'],
-            //     'ip_address' => $this->request->getIPAddress(),
-            //     'user_agent' => $this->request->getUserAgent()->getAgentString(),
-            //     'logged_at'  => Time::now()->getTimestamp()
-            // ]);
+            
 
             $userAgent = $this->request->getUserAgent()->getAgentString();
 

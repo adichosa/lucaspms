@@ -343,17 +343,63 @@ class Items extends Controller
         return $this->response->setJSON($data);
     } 
 
+    // public function fetchItems4()
+    // {
+    //     $id = $this->request->getVar('item_id');       
+    //     $data = $this->itemModel->find($id);
+        
+    //     $data['category'] = $this->categoryModel->find(@$data['category_id']);
+    //     $data['unit'] = $this->unitModel->find(@$data['unit_id']);
+
+    //     // Return JSON
+    //     return $this->response->setJSON($data);
+    // }
+
+
     public function fetchItems4()
     {
-        $id = $this->request->getVar('item_id');       
-        $data = $this->itemModel->find($id);
-        
-        $data['category'] = $this->categoryModel->find(@$data['category_id']);
-        $data['unit'] = $this->unitModel->find(@$data['unit_id']);
+        $id = (int) $this->request->getVar('item_id');
 
-        // Return JSON
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0 || $id <= 0) {
+            return $this->response
+                ->setStatusCode(403)
+                ->setJSON([
+                    'error' => 'Invalid tenant or item.'
+                ]);
+        }
+
+        // Get item belonging to the active tenant
+        $data = $this->itemModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+
+        if (!$data) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'error' => 'Item not found.'
+                ]);
+        }
+
+        // Get tenant-owned category
+        $data['category'] = $this->categoryModel
+            ->where('tenant_id', $tenantId)
+            ->find($data['category_id']);
+
+        // Get tenant-owned unit
+        $data['unit'] = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->find($data['unit_id']);
+
         return $this->response->setJSON($data);
     }
+
 
     // public function fetchItems5()
     // {
