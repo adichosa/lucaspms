@@ -1652,56 +1652,149 @@ class PO extends Controller
     }
 
 
-    public function view($id,$page,$search='')
+    // public function view($id,$page,$search='')
+    // {
+    //     $data['title'] = 'View Purchase Order Slip';
+    //     $data['po'] = $this->poModel->find($id);       
+
+    //     $data['po']['rs'] =  $this->rsModel->find( $data['po']['rs_id']);     
+    //     $data['po']['project'] =  @$this->projectModel->find( @$data['po']['rs']['project_id']);  
+    //     $data['po']['supplier'] =  $this->supplierModel->find( $data['po']['supplier_id']); 
+    //     // $data['po']['rs'] =  $this->rsModel->find( $data['po']['rs_id']); 
+    //     // $data['po']['prepared_by'] =  $this->userModel->find( $data['po']['prepared_by']);  
+    //     // $data['po']['prepared_by']['formatted_name'] =  formatEmployeeName($data['po']['prepared_by']); 
+    //     // $data['po']['approved_by'] =  $this->userModel->find( $data['po']['approved_by']); 
+    //     // $data['po']['approved_by']['formatted_name'] =  formatEmployeeName($data['po']['approved_by']); 
+
+    //     $data['po']['prepared_by'] =  $this->userModel->find( $data['po']['prepared_by']);  
+    //     if ($data['po']['prepared_by']) $data['po']['prepared_by']['formatted_name'] =  formatEmployeeName($data['po']['prepared_by']); 
+    //     $data['po']['approved_by'] =  $this->userModel->find( $data['po']['approved_by']); 
+    //     if ($data['po']['approved_by']) $data['po']['approved_by']['formatted_name'] =  formatEmployeeName($data['po']['approved_by']); 
+
+    //     $rs=[];
+    //     $projects=[];
+    //     $rs_temp = $this->rsModel
+    //         ->select('rs.*')
+    //         ->join('po','po.rs_id=rs.id','LEFT')
+    //         ->where(['po.po_no'=>$data['po']['po_no']])
+    //         ->findAll();
+
+    //     foreach ($rs_temp as $key2 => $value2) {
+    //         array_push($rs,['id'=>$value2['id'],'rs_no'=>$value2['rs_no']]);
+    //         $project_temp =  $this->projectModel->find($value2['project_id']);
+    //         array_push($projects,$project_temp['code']);
+    //     }
+
+    //     // $po['rs'] = [
+    //     //     ['id' => 1, 'rs_no' => 'RS-001'],
+    //     //     ['id' => 2, 'rs_no' => 'RS-002'],
+    //     //     ['id' => 3, 'rs_no' => 'RS-003']
+    //     // ];
+
+    //     $data['po']['rs_nos'] = $rs;
+    //     $projects = array_unique($projects);
+    //     $data['po']['projects'] = $projects;
+    //     // dd($data);
+
+    //     $data['page_name'] = 'PO';
+    //     $data['page'] = $page;
+    //     $data['search'] = $search;
+        
+    //     return view('po/view', $data);
+    // }
+
+
+    public function view($id, $page, $search = '')
     {
-        $data['title'] = 'View Purchase Order Slip';
-        $data['po'] = $this->poModel->find($id);       
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
-        $data['po']['rs'] =  $this->rsModel->find( $data['po']['rs_id']);     
-        $data['po']['project'] =  @$this->projectModel->find( @$data['po']['rs']['project_id']);  
-        $data['po']['supplier'] =  $this->supplierModel->find( $data['po']['supplier_id']); 
-        // $data['po']['rs'] =  $this->rsModel->find( $data['po']['rs_id']); 
-        // $data['po']['prepared_by'] =  $this->userModel->find( $data['po']['prepared_by']);  
-        // $data['po']['prepared_by']['formatted_name'] =  formatEmployeeName($data['po']['prepared_by']); 
-        // $data['po']['approved_by'] =  $this->userModel->find( $data['po']['approved_by']); 
-        // $data['po']['approved_by']['formatted_name'] =  formatEmployeeName($data['po']['approved_by']); 
-
-        $data['po']['prepared_by'] =  $this->userModel->find( $data['po']['prepared_by']);  
-        if ($data['po']['prepared_by']) $data['po']['prepared_by']['formatted_name'] =  formatEmployeeName($data['po']['prepared_by']); 
-        $data['po']['approved_by'] =  $this->userModel->find( $data['po']['approved_by']); 
-        if ($data['po']['approved_by']) $data['po']['approved_by']['formatted_name'] =  formatEmployeeName($data['po']['approved_by']); 
-
-        $rs=[];
-        $projects=[];
-        $rs_temp = $this->rsModel
-            ->select('rs.*')
-            ->join('po','po.rs_id=rs.id','LEFT')
-            ->where(['po.po_no'=>$data['po']['po_no']])
-            ->findAll();
-
-        foreach ($rs_temp as $key2 => $value2) {
-            array_push($rs,['id'=>$value2['id'],'rs_no'=>$value2['rs_no']]);
-            $project_temp =  $this->projectModel->find($value2['project_id']);
-            array_push($projects,$project_temp['code']);
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('po'))
+                ->with('error', 'Invalid tenant.');
         }
 
-        // $po['rs'] = [
-        //     ['id' => 1, 'rs_no' => 'RS-001'],
-        //     ['id' => 2, 'rs_no' => 'RS-002'],
-        //     ['id' => 3, 'rs_no' => 'RS-003']
-        // ];
+        $data['title'] = 'View Purchase Order Slip';
 
-        $data['po']['rs_nos'] = $rs;
-        $projects = array_unique($projects);
-        $data['po']['projects'] = $projects;
-        // dd($data);
+        // Get PO header
+        $po = $this->poModel
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$po) {
+            return redirect()->to(base_url('po'))
+                ->with('error', 'Purchase Order not found.');
+        }
+
+        // Supplier
+        $po['supplier'] = $this->supplierModel
+            ->where('tenant_id', $tenantId)
+            ->find($po['supplier_id']);
+
+        // Prepared by
+        $po['prepared_by'] = $this->userModel
+            ->find($po['prepared_by']);
+
+        if ($po['prepared_by']) {
+            $po['prepared_by']['formatted_name'] =
+                formatEmployeeName($po['prepared_by']);
+        }
+
+        // Approved by
+        $po['approved_by'] = $this->userModel
+            ->find($po['approved_by']);
+
+        if ($po['approved_by']) {
+            $po['approved_by']['formatted_name'] =
+                formatEmployeeName($po['approved_by']);
+        }
+
+        // Get all RS linked to this PO
+        $rs_temp = $this->rsModel
+            ->select('rs.*')
+            ->join('po_rs', 'po_rs.rs_id = rs.id')
+            ->where('po_rs.po_id', $po['id'])
+            ->where('po_rs.tenant_id', $tenantId)
+            ->where('rs.tenant_id', $tenantId)
+            ->orderBy('rs.rs_no', 'ASC')
+            ->findAll();
+
+        $rs = [];
+        $projects = [];
+
+        foreach ($rs_temp as $value) {
+
+            $rs[] = [
+                'id' => $value['id'],
+                'rs_no' => $value['rs_no']
+            ];
+
+            // Get associated project
+            $project = $this->projectModel
+                ->where('id', $value['project_id'])
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if ($project && !empty($project['code'])) {
+                $projects[] = $project['code'];
+            }
+        }
+
+        $po['rs_nos'] = $rs;
+        $po['projects'] = array_values(array_unique($projects));
+
+        $data['po'] = $po;
 
         $data['page_name'] = 'PO';
         $data['page'] = $page;
         $data['search'] = $search;
-        
+
         return view('po/view', $data);
     }
+
     
 
     public function test()

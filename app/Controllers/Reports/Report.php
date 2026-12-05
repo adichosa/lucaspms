@@ -611,130 +611,332 @@ class Report extends BaseController
     }
 
 
-    public function po($po_no)
-    {
-        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+    // public function po($po_no)
+    // {
+    //     $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
         
 
-        // Convert image to Base64
-        $type = pathinfo($image_path, PATHINFO_EXTENSION);
-        $data = file_get_contents($image_path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+    //     // Convert image to Base64
+    //     $type = pathinfo($image_path, PATHINFO_EXTENSION);
+    //     $data = file_get_contents($image_path);
+    //     $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
         
 
-        $pos = $this->poModel->where(['po_no'=>$po_no])->findAll();
+    //     $pos = $this->poModel->where(['po_no'=>$po_no])->findAll();
 
-        // dd($pos);
+    //     // dd($pos);
         
-        $details=[];
-        $projects=[];
-        $categories=[];
-        $rss=[];
-        $rss_o=[];
+    //     $details=[];
+    //     $projects=[];
+    //     $categories=[];
+    //     $rss=[];
+    //     $rss_o=[];
 
-        foreach ($pos as $key2 => $po) {
-            $detail=[]; 
+    //     foreach ($pos as $key2 => $po) {
+    //         $detail=[]; 
             
-            $po['supplier'] = $this->supplierModel->find($po['supplier_id']);
-            $po['prepared_by'] = $this->userModel->find($po['prepared_by']);
-            $po['prepared_by']['formatted_name'] = formatEmployeeName($po['prepared_by']);            
-            $po['approved_by'] = $this->userModel->find($po['approved_by']);    
-            $po['approved_by']['formatted_name'] = formatEmployeeName($po['approved_by']);
+    //         $po['supplier'] = $this->supplierModel->find($po['supplier_id']);
+    //         $po['prepared_by'] = $this->userModel->find($po['prepared_by']);
+    //         $po['prepared_by']['formatted_name'] = formatEmployeeName($po['prepared_by']);            
+    //         $po['approved_by'] = $this->userModel->find($po['approved_by']);    
+    //         $po['approved_by']['formatted_name'] = formatEmployeeName($po['approved_by']);
 
-            // $po['project'] = $this->projectModel->find($po['project_id']);
-            array_push($projects, $this->poModel->select('projects.code')
-                ->join('rs','rs.id=po.rs_id', 'RIGHT')
-                ->join('projects','projects.id=rs.project_id','RIGHT')
-                ->where(['po.id'=>$po['id']])
-                ->findAll()[0]['code']);
+    //         // $po['project'] = $this->projectModel->find($po['project_id']);
+    //         array_push($projects, $this->poModel->select('projects.code')
+    //             ->join('rs','rs.id=po.rs_id', 'RIGHT')
+    //             ->join('projects','projects.id=rs.project_id','RIGHT')
+    //             ->where(['po.id'=>$po['id']])
+    //             ->findAll()[0]['code']);
             
                 
 
-            $detail = $this->podetailModel->where(['po_id'=>$po['id']])->findAll();
+    //         $detail = $this->podetailModel->where(['po_id'=>$po['id']])->findAll();
          
         
-             //form category list
-            foreach ($detail as $key => $value) {
-                $detail[$key]['item'] = $this->itemModel->find($value['item_id']);
+    //          //form category list
+    //         foreach ($detail as $key => $value) {
+    //             $detail[$key]['item'] = $this->itemModel->find($value['item_id']);
                
-                $item= $this->poModel
-                    ->select("IF(rs_u.id IS NOT NULL AND rs_u.id != '', rs_u.id, units.id) AS unit_id, items.category_id")
-                    ->distinct()
-                    ->join('rs','rs.id=po.rs_id','RIGHT')
-                    ->join('rs_detail','rs_detail.rs_id=rs.id','RIGHT') 
-                    ->join('items','items.id=rs_detail.item_id','RIGHT')
-                    ->join('units','units.id=items.unit_id','RIGHT')
-                    ->join('units rs_u','rs_detail.unit_id=rs_u.id','LEFT')  
-                    ->where([
-                        'po.id' => $value['po_id'],
-                        'rs_detail.item_id' => $value['item_id']
-                    ])
-                    ->findAll()[0];
+    //             $item= $this->poModel
+    //                 ->select("IF(rs_u.id IS NOT NULL AND rs_u.id != '', rs_u.id, units.id) AS unit_id, items.category_id")
+    //                 ->distinct()
+    //                 ->join('rs','rs.id=po.rs_id','RIGHT')
+    //                 ->join('rs_detail','rs_detail.rs_id=rs.id','RIGHT') 
+    //                 ->join('items','items.id=rs_detail.item_id','RIGHT')
+    //                 ->join('units','units.id=items.unit_id','RIGHT')
+    //                 ->join('units rs_u','rs_detail.unit_id=rs_u.id','LEFT')  
+    //                 ->where([
+    //                     'po.id' => $value['po_id'],
+    //                     'rs_detail.item_id' => $value['item_id']
+    //                 ])
+    //                 ->findAll()[0];
 
                 
 
-                $unit_id = $item['unit_id'];
-                $category_id = $item['category_id'];
+    //             $unit_id = $item['unit_id'];
+    //             $category_id = $item['category_id'];
                 
-                $detail[$key]['item']['unit'] = $this->unitModel->find($unit_id);
+    //             $detail[$key]['item']['unit'] = $this->unitModel->find($unit_id);
                 
-                // $category = $this->categoryModel->find($category_id)['name'];
-                $category = $this->categoryModel->find($category_id);
-                $category = $category['name'] ?? '';
+    //             // $category = $this->categoryModel->find($category_id)['name'];
+    //             $category = $this->categoryModel->find($category_id);
+    //             $category = $category['name'] ?? '';
                 
-                array_push($categories, $category);
+    //             array_push($categories, $category);
                 
 
-                array_push($details, $detail[$key]);
+    //             array_push($details, $detail[$key]);
 
                 
                 
-            }
+    //         }
             
-            array_push($rss, $this->rsModel->find($po['rs_id'])['rs_no']);
-            array_push($rss_o, $this->rsModel->find($po['rs_id']));
+    //         array_push($rss, $this->rsModel->find($po['rs_id'])['rs_no']);
+    //         array_push($rss_o, $this->rsModel->find($po['rs_id']));
             
-        }
+    //     }
 
-        $categories = array_unique($categories);
-        $po['categories'] = $categories;
-        $po['category_list'] = $this->categoryModel->findAll();
-        foreach ($po['category_list'] as $key3 => $value3) {
-            if (in_array($value3['name'],$po['categories'])){
-                $po['category_list'][$key3]['display'] = true;
-            }else{
-                $po['category_list'][$key3]['display'] = false;
-            }
-        }
+    //     $categories = array_unique($categories);
+    //     $po['categories'] = $categories;
+    //     $po['category_list'] = $this->categoryModel->findAll();
+    //     foreach ($po['category_list'] as $key3 => $value3) {
+    //         if (in_array($value3['name'],$po['categories'])){
+    //             $po['category_list'][$key3]['display'] = true;
+    //         }else{
+    //             $po['category_list'][$key3]['display'] = false;
+    //         }
+    //     }
 
        
 
         
-        foreach ($rss_o as $key => $value) {
-            $rss_o[$key]['e']['name'] = @$this->equipmentModel->find($value['equipment_id'])['name'];
-            $rss_o[$key]['e']['plate_no'] = @$this->equipmentModel->find($value['equipment_id'])['plate_no'];
-        }
+    //     foreach ($rss_o as $key => $value) {
+    //         $rss_o[$key]['e']['name'] = @$this->equipmentModel->find($value['equipment_id'])['name'];
+    //         $rss_o[$key]['e']['plate_no'] = @$this->equipmentModel->find($value['equipment_id'])['plate_no'];
+    //     }
 
-        $po['rss_o'] = $rss_o;
-        $po['project'] = implode(', ', $projects);
+    //     $po['rss_o'] = $rss_o;
+    //     $po['project'] = implode(', ', $projects);
 
-        $po['detail']=$details;
+    //     $po['detail']=$details;
 
-        $po['rs']= implode(', ', $rss);
+    //     $po['rs']= implode(', ', $rss);
 
 
-        // dd($po);
+    //     // dd($po);
 
-        $data = [
-            "title"     => "PURCHASE ORDER",
-            "logo"      => $base64,
-            "po"        => $po,
-        ];
+    //     $data = [
+    //         "title"     => "PURCHASE ORDER",
+    //         "logo"      => $base64,
+    //         "po"        => $po,
+    //     ];
 
      
 
-        $html = view('reports/po', $data);
+    //     $html = view('reports/po', $data);
 
+
+    //     $options = new Options();
+    //     $options->set('isRemoteEnabled', true);
+    //     $options->set('isHtml5ParserEnabled', true);
+
+    //     $dompdf = new Dompdf($options);
+    //     $dompdf->loadHtml($html);
+
+    //     $dompdf->setPaper([0, 0, 612, 396], 'landscape');
+
+    //     $dompdf->render();
+
+    //     if (ob_get_length()) {
+    //         ob_end_clean();
+    //     }
+
+    //     $pdf = $dompdf->output();
+
+    //     return $this->response
+    //         ->setHeader('Content-Type', 'application/pdf')
+    //         ->setHeader('Content-Disposition', 'inline; filename="po.pdf"')
+    //         ->setBody($pdf);
+
+
+        
+        
+    // }
+
+
+    public function po($po_no)
+    {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)->setBody('Invalid tenant.');
+        }
+
+        // Letterhead
+        $image_path = FCPATH . 'public/images/letter-head.png';
+
+        if (!file_exists($image_path)) {
+            return $this->response->setStatusCode(404)->setBody('Letterhead image not found.');
+        }
+
+        $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        $imageData = file_get_contents($image_path);
+        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($imageData);
+
+        // Get PO header
+        $po = $this->poModel
+            ->where('po_no', $po_no)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$po) {
+            return $this->response->setStatusCode(404)->setBody('Purchase Order not found.');
+        }
+
+        // Supplier and employees
+        $po['supplier'] = $this->supplierModel
+            ->where('tenant_id', $tenantId)
+            ->find($po['supplier_id']);
+
+        $po['prepared_by'] = $this->userModel->find($po['prepared_by']);
+
+        if ($po['prepared_by']) {
+            $po['prepared_by']['formatted_name'] =
+                formatEmployeeName($po['prepared_by']);
+        }
+
+        $po['approved_by'] = $this->userModel->find($po['approved_by']);
+
+        if ($po['approved_by']) {
+            $po['approved_by']['formatted_name'] =
+                formatEmployeeName($po['approved_by']);
+        }
+
+        // Get all RS linked to this PO
+        $rss_o = $this->rsModel
+            ->select('rs.*')
+            ->join('po_rs', 'po_rs.rs_id = rs.id')
+            ->where('po_rs.po_id', $po['id'])
+            ->where('po_rs.tenant_id', $tenantId)
+            ->where('rs.tenant_id', $tenantId)
+            ->orderBy('rs.rs_no', 'ASC')
+            ->findAll();
+
+        $details = [];
+        $projects = [];
+        $categories = [];
+        $rss = [];
+
+        foreach ($rss_o as $key => $rs) {
+
+            $rss[] = $rs['rs_no'];
+
+            // Get associated project
+            $project = $this->projectModel
+                ->where('id', $rs['project_id'])
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if ($project && !empty($project['code'])) {
+                $projects[] = $project['code'];
+            }
+
+            // Equipment information
+            $equipment = null;
+
+            if (!empty($rs['equipment_id'])) {
+                $equipment = $this->equipmentModel
+                    ->where('tenant_id', $tenantId)
+                    ->find($rs['equipment_id']);
+            }
+
+            $rss_o[$key]['e'] = [
+                'name' => $equipment['name'] ?? '',
+                'plate_no' => $equipment['plate_no'] ?? ''
+            ];
+
+            // Get PO details belonging to this specific RS
+            $rsDetails = $this->podetailModel
+                ->where('po_id', $po['id'])
+                ->where('rs_id', $rs['id'])
+                ->where('tenant_id', $tenantId)
+                ->where('is_removed', 0)
+                ->findAll();
+
+            foreach ($rsDetails as $detail) {
+
+                // Get item
+                $item = $this->itemModel
+                    ->where('tenant_id', $tenantId)
+                    ->find($detail['item_id']);
+
+                if (!$item) {
+                    continue;
+                }
+
+                // Get the exact RS detail for this item and RS
+                $rsDetail = $this->rsdetailModel
+                    ->where('rs_id', $rs['id'])
+                    ->where('item_id', $detail['item_id'])
+                    ->where('tenant_id', $tenantId)
+                    ->first();
+
+                // Determine unit: RS detail unit first, item unit as fallback
+                $unitId = !empty($rsDetail['unit_id'])
+                    ? $rsDetail['unit_id']
+                    : $item['unit_id'];
+
+                $item['unit'] = $this->unitModel
+                    ->where('tenant_id', $tenantId)
+                    ->find($unitId);
+
+                // Category
+                $category = $this->categoryModel
+                    ->where('tenant_id', $tenantId)
+                    ->find($item['category_id']);
+
+                $categoryName = $category['name'] ?? '';
+
+                $categories[] = $categoryName;
+
+                $detail['item'] = $item;
+                $detail['category'] = $categoryName;
+                $detail['rs_no'] = $rs['rs_no'];
+
+                $details[] = $detail;
+            }
+        }
+
+        // Unique categories
+        $categories = array_values(array_unique($categories));
+
+        $po['categories'] = $categories;
+
+        $po['category_list'] = $this->categoryModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        foreach ($po['category_list'] as $key => $category) {
+            $po['category_list'][$key]['display'] =
+                in_array($category['name'], $categories);
+        }
+
+        // Final report data
+        $po['rss_o'] = $rss_o;
+        $po['project'] = implode(', ', array_unique($projects));
+        $po['detail'] = $details;
+        $po['rs'] = implode(', ', $rss);
+
+        $data = [
+            'title' => 'PURCHASE ORDER',
+            'logo'  => $base64,
+            'po'    => $po,
+        ];
+
+        $html = view('reports/po', $data);
 
         $options = new Options();
         $options->set('isRemoteEnabled', true);
@@ -757,11 +959,8 @@ class Report extends BaseController
             ->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', 'inline; filename="po.pdf"')
             ->setBody($pdf);
-
-
-        
-        
     }
+
 
     public function rir($control_no)
     {

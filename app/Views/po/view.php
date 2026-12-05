@@ -642,84 +642,135 @@
         $('#totalPrice').text(formatMoney(total));
     }
 
+    
     function loadData(ids) {
         let html = '';
 
         console.log('loadData', ids);
 
-        ids.forEach(function(id, index) {
-            console.log(index, id);
-            //Retrieve PO detail 
-            $.getJSON("<?= base_url('po/fetch2')?>",{po_no:'<?=$po['po_no']?>',rs_id:id}, function(data) {
-                console.log ("PO Detail", data);
+        const requests = ids.map(function(id) {
 
-                // return;
-                
-                data.forEach(row => {
-                    let brand = ((row.item.brand) != null)?  row.item.brand.name:'';
+            const poRequest = $.getJSON(
+                "<?= base_url('po/fetch2')?>",
+                {
+                    po_no: '<?=$po['po_no']?>',
+                    rs_id: id
+                }
+            );
 
-                    let unit_name = '';
-                    // if (Object.values(row.unit).length > 0) {
-                    if (row.item.unit) unit_name= row.item.unit.name;
+            const rsRequest = $.getJSON(
+                "<?= base_url('rs/fetch')?>",
+                { rs_id: id }
+            );
+
+            return Promise.all([poRequest, rsRequest]).then(function(results) {
+
+                const poData = results[0];
+                const rsData = results[1];
+
+                console.log('PO Detail', id, poData);
+                console.log('RS Detail', id, rsData);
+
+                // Include ALL PO details, including soft-deleted ones,
+                // to prevent deleted items from reappearing.
+                const poItemIds = new Set(
+                    poData.map(row => String(row.item_id))
+                );
+
+                // Render active PO details only.
+                poData.forEach(function(row) {
+
+                    if (Number(row.is_removed) === 1) return;
+
+                    let brand = row.item?.brand?.name ?? '';
+                    let unitName = row.item?.unit?.name ?? '';
 
                     html += `
-                    <tr data-id="${row.id}" class="new-row">
+                        <tr data-id="${row.id}"
+                            data-rs-id="${row.rs_id ?? id}"
+                            class="new-row">
+
                             <td><input type="checkbox" class="row-check" disabled></td>
                             <td>${row.id}</td>
-                            <td style="display:none;" class="item_id">${row.item.id}</td>
-                            <td>${row.item.description}</td>
-                            <td>${row.item?.category?.name ?? ''}</td> 
-                            <td>${brand}</td>            
-                            <td style="display:none;" class="orig-quantity"> ${row.qty}</td>   
-                            <td class="quantity"> ${row.qty}</td>
-                            <td>${unit_name}</td>
+
+                            <td style="display:none;" class="item_id">
+                                ${row.item.id}
+                            </td>
+
+                            <td>${row.item.description ?? ''}</td>
+                            <td>${row.item?.category?.name ?? ''}</td>
+                            <td>${brand}</td>
+
+                            <td style="display:none;" class="orig-quantity">
+                                ${row.qty}
+                            </td>
+
+                            <td class="quantity">${row.qty}</td>
+                            <td>${unitName}</td>
                             <td class="price">${row.price}</td>
                             <td class="amount">${row.amount}</td>
-
-                        </tr>`
+                        </tr>
+                    `;
                 });
 
-                $('#itemTable tbody').html(html);
-                // initSelect2();
-                updateTotal();
-                
-            });
-        
-        
+                // Render remaining RS items only if they are not
+                // already represented in this PO.
+                rsData.forEach(function(row) {
 
-            //Retrieve RS detail 
-            $.getJSON("<?= base_url('rs/fetch')?>",{rs_id:id}, function(data) {
-                console.log ("RS Detail", data);
-                
-                data.forEach(row => {
-                    if (row.qty - row.qty_ordered > 0){
-                    
-                        let brand = ((row.item.brand) != null)?  row.item.brand.name:'';
-                        html += `
-                        <tr data-id="" class="new-row">
-                            <td><input type="checkbox" class="row-check"></td>
+                    const itemId = String(row.item.id);
+
+                    if (poItemIds.has(itemId)) return;
+
+                    const remainingQty =
+                        Number(row.qty) - Number(row.qty_ordered);
+
+                    if (remainingQty <= 0) return;
+
+                    let brand = row.item?.brand?.name ?? '';
+                    let unitName = row.item?.unit?.name ?? '';
+
+                    html += `
+                        <tr data-id=""
+                            data-rs-id="${id}"
+                            class="new-row">
+
+                            <td><input type="checkbox" class="row-check" disabled></td>
                             <td>—</td>
-                            <td style="display:none;" class="item_id">${row.item.id}</td>
-                            <td>${row.item.description}</td>
-                            <td>${row.item.category.name}</td>     
-                            <td>${brand}</td>            
-                            <td contenteditable="true" class="quantity"> ${row.qty - row.qty_ordered}</td>
-                            <td>${row.item.unit.name}</td>
-                            <td contenteditable="true" class="price"></td>
-                            <td class="amount">${row.amount}</td>
-                        </tr>`
-                    }
+
+                            <td style="display:none;" class="item_id">
+                                ${itemId}
+                            </td>
+
+                            <td>${row.item.description ?? ''}</td>
+                            <td>${row.item?.category?.name ?? ''}</td>
+                            <td>${brand}</td>
+
+                            <td style="display:none;" class="orig-quantity">
+                                ${remainingQty}
+                            </td>
+
+                            <td class="quantity">${remainingQty}</td>
+                            <td>${unitName}</td>
+                            <td class="price"></td>
+                            <td class="amount">${row.amount ?? ''}</td>
+                        </tr>
+                    `;
                 });
-
-                $('#itemTable tbody').html(html);
-                // initSelect2();
-                updateTotal();
-                
             });
-
-
         });
+
+        // Render only after all RS requests have completed.
+        Promise.all(requests)
+            .then(function() {
+                $('#itemTable tbody').html(html);
+                updateTotal();
+            })
+            .catch(function(error) {
+                console.error('Error loading PO materials:', error);
+                alert('Unable to load Purchase Order materials.');
+            });
     }
+
     
     function createItemDropdown(selectedId = null) {
         return `<select class="form-select form-select-sm item-select" data-selected="${selectedId ?? ''}"></select>`;
