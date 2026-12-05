@@ -75,58 +75,7 @@ class Report extends BaseController
         $this->laborpakyawanaccomplishmentModel = new LaborPakyawanAccomplishmentModel;
     }
 
-    public function sales()
-    {
-        $data = [
-            "title" => "Sales Report",
-            "records" => [
-                ["name"=>"Product A","qty"=>10,"price"=>100],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-                ["name"=>"Product B","qty"=>5,"price"=>200],
-            ]
-        ];
-
-        $html = view('reports/sales_pdf', $data);
-
-        $dompdf = new Dompdf();
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
-
-        $dompdf->stream("sales_report.pdf", ["Attachment"=>false]);
-    }
+    
 
     public function jo($id)
     {
@@ -200,82 +149,371 @@ class Report extends BaseController
             ->setBody($pdf);
     }
 
+    // public function rs($id)
+    // {
+    //     $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
+        
+    //     $type = pathinfo($image_path, PATHINFO_EXTENSION);
+    //     $data = file_get_contents($image_path);
+    //     $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+
+    //     $rs = $this->rsModel->find($id);
+        
+    //     $rs['requested_by']         =  $this->userModel->find( @$rs['requested_by']);  
+    //     if ($rs['requested_by']) $rs['requested_by']['formatted_name']         =  formatEmployeeName($rs['requested_by']);
+
+    //     $rs['prepared_by']          =  $this->userModel->find( @$rs['prepared_by']);  
+    //     if ($rs['prepared_by']) $rs['prepared_by']['formatted_name']          = formatEmployeeName($rs['prepared_by']);
+
+    //     $rs['approved_by']          =  $this->userModel->find( @$rs['approved_by']); 
+    //     if ($rs['approved_by']) $rs['approved_by']['formatted_name']          = formatEmployeeName($rs['approved_by']);
+
+    //     $rs['project'] = $this->projectModel->find($rs['project_id']);
+    //     $rs['detail'] = $this->rsdetailModel->where(['rs_id'=>$id])->findAll();
+    //     $rs['pos'] = $this->poModel->where(['rs_id'=>$id])->findAll();
+        
+    //     $categories=[]; //form category list
+    //     foreach ($rs['detail'] as $key => $value) {
+    //         $rs['detail'][$key]['item'] = $this->itemModel->find($value['item_id']);
+
+    //         $unit_id=$value['unit_id'];
+    //         if ($unit_id==0){
+    //             $unit_id = $rs['detail'][$key]['item']['unit_id'];
+    //         }
+    //         $rs['detail'][$key]['item']['unit'] = $this->unitModel->find($unit_id);
+            
+    //         // $category = $this->categoryModel->find($rs['detail'][$key]['item']['category_id'])['name'];
+    //         $category = !empty($rs['detail'][$key]['item']['category_id'])
+    //         ? ($this->categoryModel->find($rs['detail'][$key]['item']['category_id'])['name'] ?? '')
+    //         : '';
+            
+    //         array_push($categories, $category);
+    //         $categories = array_unique($categories);
+
+    //         $rs['categories'] = $categories;
+    //         $rs['category_list'] = $this->categoryModel->findAll();
+    //         foreach ($rs['category_list'] as $key3 => $value3) {
+    //             if (in_array($value3['name'],$rs['categories'])){
+    //                 $rs['category_list'][$key3]['display'] = true;
+    //             }else{
+    //                 $rs['category_list'][$key3]['display'] = false;
+    //             }
+    //         }
+
+            
+
+
+    //         foreach ($rs['pos'] as $key2 => $value2) {
+    //             $res = $this->podetailModel->where(['po_id'=>$value2['id'], 'item_id'=>$value['item_id']])->findAll();
+    //             if (!empty($res)){
+    //                 $rs['detail'][$key]['po'] = $rs['pos'][$key2];
+    //             }
+    //         }
+    //     }
+
+    //     $rs['e']['name'] = @$this->equipmentModel->find($rs['equipment_id'])['name'];
+    //     $rs['e']['plate_no'] = @$this->equipmentModel->find($rs['equipment_id'])['plate_no'];
+
+    //     // dd($rs);
+
+    //     $data = [
+    //         "title"     => "REQUISITION SLIP",
+    //         "logo"      => $base64,
+    //         "rs"        => $rs,
+    //     ];
+
+        
+
+    //     $html = view('reports/rs', $data);       
+
+    //     $options = new Options();
+    //     $options->set('isRemoteEnabled', true);
+    //     $options->set('isHtml5ParserEnabled', true);
+
+    //     $dompdf = new Dompdf($options);
+    //     $dompdf->loadHtml($html);
+
+    //     $dompdf->setPaper([0, 0, 612, 396], 'landscape');
+
+    //     $dompdf->render();
+
+    //     if (ob_get_length()) {
+    //         ob_end_clean();
+    //     }
+
+    //     $pdf = $dompdf->output();
+
+    //     return $this->response
+    //         ->setHeader('Content-Type', 'application/pdf')
+    //         ->setHeader('Content-Disposition', 'inline; filename="rs.pdf"')
+    //         ->setBody($pdf);
+    // }
+
+
     public function rs($id)
     {
-        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
-        
-        $type = pathinfo($image_path, PATHINFO_EXTENSION);
-        $data = file_get_contents($image_path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        // Resolve the active tenant
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        $rs = $this->rsModel->find($id);
-        
-        $rs['requested_by']         =  $this->userModel->find( @$rs['requested_by']);  
-        if ($rs['requested_by']) $rs['requested_by']['formatted_name']         =  formatEmployeeName($rs['requested_by']);
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
-        $rs['prepared_by']          =  $this->userModel->find( @$rs['prepared_by']);  
-        if ($rs['prepared_by']) $rs['prepared_by']['formatted_name']          = formatEmployeeName($rs['prepared_by']);
+        if ($tenantId <= 0) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
 
-        $rs['approved_by']          =  $this->userModel->find( @$rs['approved_by']); 
-        if ($rs['approved_by']) $rs['approved_by']['formatted_name']          = formatEmployeeName($rs['approved_by']);
+        // Fetch RS and verify tenant ownership
+        $rs = $this->rsModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
 
-        $rs['project'] = $this->projectModel->find($rs['project_id']);
-        $rs['detail'] = $this->rsdetailModel->where(['rs_id'=>$id])->findAll();
-        $rs['pos'] = $this->poModel->where(['rs_id'=>$id])->findAll();
-        
-        $categories=[]; //form category list
-        foreach ($rs['detail'] as $key => $value) {
-            $rs['detail'][$key]['item'] = $this->itemModel->find($value['item_id']);
+        if (!$rs) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
 
-            $unit_id=$value['unit_id'];
-            if ($unit_id==0){
-                $unit_id = $rs['detail'][$key]['item']['unit_id'];
+        // --------------------------------------------------
+        // 1. Fetch related project
+        // --------------------------------------------------
+
+        $rs['project'] = [];
+
+        if (!empty($rs['project_id'])) {
+            $project = $this->projectModel
+                ->where('tenant_id', $tenantId)
+                ->find($rs['project_id']);
+
+            $rs['project'] = $project ?: ['code' => ''];
+        } else {
+            $rs['project'] = ['code' => ''];
+        }
+
+        // --------------------------------------------------
+        // 2. Fetch employees in one query
+        // --------------------------------------------------
+
+        $userIds = array_values(array_unique(array_filter([
+            $rs['requested_by'] ?? null,
+            $rs['prepared_by'] ?? null,
+            $rs['approved_by'] ?? null,
+        ])));
+
+        $users = [];
+
+        if (!empty($userIds)) {
+            $userRecords = $this->userModel
+                ->where('tenant_id', $tenantId)
+                ->whereIn('id', $userIds)
+                ->findAll();
+
+            foreach ($userRecords as $user) {
+                $user['formatted_name'] = formatEmployeeName($user);
+                $users[$user['id']] = $user;
             }
-            $rs['detail'][$key]['item']['unit'] = $this->unitModel->find($unit_id);
-            
-            // $category = $this->categoryModel->find($rs['detail'][$key]['item']['category_id'])['name'];
-            $category = !empty($rs['detail'][$key]['item']['category_id'])
-            ? ($this->categoryModel->find($rs['detail'][$key]['item']['category_id'])['name'] ?? '')
-            : '';
-            
-            array_push($categories, $category);
-            $categories = array_unique($categories);
+        }
 
-            $rs['categories'] = $categories;
-            $rs['category_list'] = $this->categoryModel->findAll();
-            foreach ($rs['category_list'] as $key3 => $value3) {
-                if (in_array($value3['name'],$rs['categories'])){
-                    $rs['category_list'][$key3]['display'] = true;
-                }else{
-                    $rs['category_list'][$key3]['display'] = false;
+        $rs['requested_by'] = $users[$rs['requested_by'] ?? 0] ?? null;
+        $rs['prepared_by']  = $users[$rs['prepared_by'] ?? 0] ?? null;
+        $rs['approved_by']  = $users[$rs['approved_by'] ?? 0] ?? null;
+
+        // --------------------------------------------------
+        // 3. Fetch RS details
+        // --------------------------------------------------
+
+        $rs['detail'] = $this->rsdetailModel
+            ->where('tenant_id', $tenantId)
+            ->where('rs_id', $id)
+            ->findAll();
+
+        $itemIds = array_values(array_unique(array_filter(
+            array_column($rs['detail'], 'item_id')
+        )));
+
+        // --------------------------------------------------
+        // 4. Fetch all items in one query
+        // --------------------------------------------------
+
+        $items = [];
+
+        if (!empty($itemIds)) {
+            $itemRecords = $this->itemModel
+                ->where('tenant_id', $tenantId)
+                ->whereIn('id', $itemIds)
+                ->findAll();
+
+            foreach ($itemRecords as $item) {
+                $items[$item['id']] = $item;
+            }
+        }
+
+        // --------------------------------------------------
+        // 5. Fetch all required units in one query
+        // --------------------------------------------------
+
+        $unitIds = [];
+
+        foreach ($rs['detail'] as $detail) {
+            $item = $items[$detail['item_id']] ?? null;
+
+            if ($item) {
+                $unitId = (int) ($detail['unit_id'] ?? 0);
+
+                if ($unitId === 0) {
+                    $unitId = (int) ($item['unit_id'] ?? 0);
                 }
-            }
 
-            
-
-
-            foreach ($rs['pos'] as $key2 => $value2) {
-                $res = $this->podetailModel->where(['po_id'=>$value2['id'], 'item_id'=>$value['item_id']])->findAll();
-                if (!empty($res)){
-                    $rs['detail'][$key]['po'] = $rs['pos'][$key2];
+                if ($unitId > 0) {
+                    $unitIds[] = $unitId;
                 }
             }
         }
 
-        $rs['e']['name'] = @$this->equipmentModel->find($rs['equipment_id'])['name'];
-        $rs['e']['plate_no'] = @$this->equipmentModel->find($rs['equipment_id'])['plate_no'];
+        $unitIds = array_values(array_unique($unitIds));
+        $units = [];
 
-        // dd($rs);
+        if (!empty($unitIds)) {
+            $unitRecords = $this->unitModel
+                ->where('tenant_id', $tenantId)
+                ->whereIn('id', $unitIds)
+                ->findAll();
 
-        $data = [
-            "title"     => "REQUISITION SLIP",
-            "logo"      => $base64,
-            "rs"        => $rs,
+            foreach ($unitRecords as $unit) {
+                $units[$unit['id']] = $unit;
+            }
+        }
+
+        // --------------------------------------------------
+        // 6. Fetch categories once
+        // --------------------------------------------------
+
+        $rs['category_list'] = $this->categoryModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        $categoryNames = [];
+
+        foreach ($rs['category_list'] as $category) {
+            $categoryNames[$category['id']] = $category['name'];
+        }
+
+        $categories = [];
+
+        // --------------------------------------------------
+        // 7. Assemble RS details
+        // --------------------------------------------------
+
+        foreach ($rs['detail'] as $key => $detail) {
+
+            $item = $items[$detail['item_id']] ?? [];
+
+            $unitId = (int) ($detail['unit_id'] ?? 0);
+
+            if ($unitId === 0) {
+                $unitId = (int) ($item['unit_id'] ?? 0);
+            }
+
+            $item['unit'] = $units[$unitId] ?? [];
+
+            $rs['detail'][$key]['item'] = $item;
+            $rs['detail'][$key]['po'] = null;
+
+            $categoryId = $item['category_id'] ?? null;
+
+            if (!empty($categoryId) && isset($categoryNames[$categoryId])) {
+                $categories[] = $categoryNames[$categoryId];
+            }
+        }
+
+        $categories = array_values(array_unique($categories));
+
+        $rs['categories'] = $categories;
+
+        foreach ($rs['category_list'] as $key => $category) {
+            $rs['category_list'][$key]['display'] =
+                in_array($category['name'], $categories, true);
+        }
+
+        // --------------------------------------------------
+        // 8. Fetch POs and their details in batches
+        // --------------------------------------------------
+
+        $rs['pos'] = $this->poModel
+            ->where('tenant_id', $tenantId)
+            ->where('rs_id', $id)
+            ->findAll();
+
+        $poIds = array_column($rs['pos'], 'id');
+
+        if (!empty($poIds) && !empty($itemIds)) {
+
+            $poDetails = $this->podetailModel
+                ->where('tenant_id', $tenantId)
+                ->whereIn('po_id', $poIds)
+                ->whereIn('item_id', $itemIds)
+                ->findAll();
+
+            // Record which items appear in each PO
+            $poItemMatches = [];
+
+            foreach ($poDetails as $poDetail) {
+                $poItemMatches[$poDetail['po_id']][$poDetail['item_id']] = true;
+            }
+
+            // Preserve original behavior:
+            // If an item appears in multiple POs, the last matching PO wins.
+            foreach ($rs['detail'] as $key => $detail) {
+
+                foreach ($rs['pos'] as $po) {
+
+                    if (!empty($poItemMatches[$po['id']][$detail['item_id']])) {
+                        $rs['detail'][$key]['po'] = $po;
+                    }
+                }
+            }
+        }
+
+        // --------------------------------------------------
+        // 9. Fetch equipment once
+        // --------------------------------------------------
+
+        $equipment = [];
+
+        if (!empty($rs['equipment_id'])) {
+            $equipment = $this->equipmentModel
+                ->where('tenant_id', $tenantId)
+                ->find($rs['equipment_id']) ?? [];
+        }
+
+        $rs['e'] = [
+            'name'     => $equipment['name'] ?? '',
+            'plate_no' => $equipment['plate_no'] ?? '',
         ];
 
-        
+        // --------------------------------------------------
+        // 10. Load letterhead
+        // --------------------------------------------------
 
-        $html = view('reports/rs', $data);       
+        $imagePath = FCPATH . 'public/images/letter-head.png';
+
+        if (!is_file($imagePath)) {
+            throw new \RuntimeException('Letterhead image not found.');
+        }
+
+        $imageData = file_get_contents($imagePath);
+
+        $base64 = 'data:image/png;base64,' . base64_encode($imageData);
+
+        // --------------------------------------------------
+        // 11. Generate PDF
+        // --------------------------------------------------
+
+        $data = [
+            'title' => 'REQUISITION SLIP',
+            'logo'  => $base64,
+            'rs'    => $rs,
+        ];
+
+        $html = view('reports/rs', $data);
 
         $options = new Options();
         $options->set('isRemoteEnabled', true);
@@ -283,9 +521,7 @@ class Report extends BaseController
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html);
-
         $dompdf->setPaper([0, 0, 612, 396], 'landscape');
-
         $dompdf->render();
 
         if (ob_get_length()) {
@@ -299,6 +535,7 @@ class Report extends BaseController
             ->setHeader('Content-Disposition', 'inline; filename="rs.pdf"')
             ->setBody($pdf);
     }
+
 
     public function po($po_no)
     {

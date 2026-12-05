@@ -564,6 +564,10 @@
             rs.push({ name: "purpose", value: $("#purpose").val()});            
             rs.push({ name: "materials", value: rows});
 
+            let project_id = $('#project').val();
+            rs.push({ name: "project", value: project_id});
+
+
             console.log("RS",rs);
 
             // return;
@@ -771,12 +775,7 @@
                 let html = '';
                 
                 data.forEach(row => {
-                    // if (row.qty - row.qty_ordered > 0){
-
-                    //zzz
-                    //<td>${createItemDropdown()}</td>
-                    // <td class="category"></td> 
-                    // <td>${createUnitDropdown()}</td>
+                    
                         html += `
                         <tr data-id="" class="new-row">
                             <td><input type="checkbox" class="row-check"></td>
@@ -791,12 +790,12 @@
                         </tr>`
 
                   
-                    // }
+                    
                 });
 
                 $('#itemTable tbody').html(html);
                 
-                // updateTotal();
+               
                 
             });
         }else{

@@ -97,22 +97,33 @@ class EquipmentOperators extends Controller
         return redirect()->to(base_url('/equipment-operators?search=' . $this->request->getVar('search')));
     }
 
+    
     public function getEquipmentOperators()
     {
         $search = $this->request->getVar('search');
-        $equipmentoperatorModel = new equipmentoperatorModel();
 
-        if ($search) {
-            $data = $equipmentoperatorModel           
-            ->like('name', $search)
-            ->findAll();
-        } else {
-            $data = $equipmentoperatorModel         
-            ->orderBy('name', 'ASC')
-            ->findAll();
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([]);
         }
 
-        // Return JSON
+        $equipmentoperatorModel = new equipmentoperatorModel();
+
+        $builder = $equipmentoperatorModel
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->like('name', $search);
+        }
+
+        $data = $builder
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON($data);
     }
+
 }

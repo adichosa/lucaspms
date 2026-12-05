@@ -16,6 +16,7 @@
     <?= form_open(base_url('jo/search')) ?>
         <div class="form-group">
             <div class="row">
+                
 
                 <div class="col col-10">     
                     <input type="text" class="form-control" name="search" id="search" value="<?= $search?>"

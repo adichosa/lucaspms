@@ -1,93 +1,112 @@
 <?php
-
 namespace App\Models;
-
 use CodeIgniter\Model;
 
 class JoModel extends Model
 {
     protected $table = 'jo';
     protected $primaryKey = 'id';
+
     protected $allowedFields = [
-        'document_no','revision_no','effectivity_date',
-        'project_id','date','jo_no', 'driver_id','equipment_id',
-        'project_engineer_id','problems_encountered','inspected_by',
-        'est_days_for_repair','details_of_work_done','conducted_by',
-        'date_started', 'date_completed', 'time_started','time_completed',
-        'trial_run','cancelled','date_cancelled',
-        'created_at','created_by','modified_at','modified_by',
-        'est_days_for_repair_unit','editable'
+        'tenant_id',
+        'document_no',
+        'revision_no',
+        'effectivity_date',
+        'project_id',
+        'date',
+        'jo_no',
+        'driver_id',
+        'equipment_id',
+        'project_engineer_id',
+        'problems_encountered',
+        'inspected_by',
+        'est_days_for_repair',
+        'details_of_work_done',
+        'conducted_by',
+        'date_started',
+        'date_completed',
+        'time_started',
+        'time_completed',
+        'trial_run',
+        'cancelled',
+        'date_cancelled',
+        'created_at',
+        'created_by',
+        'modified_at',
+        'modified_by',
+        'est_days_for_repair_unit',
+        'editable'
     ];
 
-    public function search($searchTerm = '', $status='')
+    public function search($searchTerm = '', $status = '', $tenantId = 0)
     {
-
-        $status = array_map('trim', explode(',', strtolower($status)));
-        if (!empty($searchTerm)) {  
-            log_message('debug','Querying Jo with searchTerm...');
-            
-            $builder = $this->select("
-                    jo.*,
-                    projects.code,
-                    CASE
-                        WHEN jo.cancelled = 1 THEN 'cancelled'
-                        ELSE ''
-                    END AS status
-                ")
-                ->join('projects', 'projects.id = jo.project_id')
-                ->join('equipments', 'equipments.id = jo.equipment_id')
-                ->groupStart()
-                    ->like('equipments.plate_no', $searchTerm)
-                    ->orLike('projects.code', $searchTerm)
-                    ->orLike('jo.jo_no', $searchTerm)
-                ->groupEnd()  ;
-  
-        }else{
-            log_message('debug','Querying Jo without searchTerm...');
-
-            $builder = $this->select("
-                    jo.*,
-                    projects.code,
-                    CASE
-                        WHEN jo.cancelled = 1 THEN 'cancelled'
-                        ELSE ''
-                    END AS status
-                ")
-                ->join('projects', 'projects.id = jo.project_id')
-                ->join('equipments', 'equipments.id = jo.equipment_id');
+        if ((int) $tenantId <= 0) {
+            return [];
         }
 
-        if (!empty(array_filter($status))){
-            log_message('debug',json_encode($status));
+        $status = array_filter(
+            array_map('trim', explode(',', strtolower($status)))
+        );
+
+        $builder = $this->select("
+                jo.*,
+                projects.code,
+                CASE
+                    WHEN jo.cancelled = 1 THEN 'cancelled'
+                    ELSE ''
+                END AS status
+            ")
+            ->join(
+                'projects',
+                'projects.id = jo.project_id
+                AND projects.tenant_id = jo.tenant_id'
+            )
+            ->join(
+                'equipments',
+                'equipments.id = jo.equipment_id
+                AND equipments.tenant_id = jo.tenant_id'
+            )
+            ->where('jo.tenant_id', $tenantId);
+
+        if (!empty($searchTerm)) {
+            $builder->groupStart()
+                ->like('equipments.plate_no', $searchTerm)
+                ->orLike('projects.code', $searchTerm)
+                ->orLike('jo.jo_no', $searchTerm)
+            ->groupEnd();
+        }
+
+        if (!empty($status)) {
             $builder->groupStart();
-            if (in_array('cancelled', $status)) {
-                // $builder->orWhere('jo.cancelled', 1);
+
+            if (in_array('cancelled', $status, true)) {
                 $builder->where('jo.cancelled', 1);
             }
 
             $builder->groupEnd();
         }
 
-        $builder->orderBy('jo.date', 'DESC')
-            ->orderBy('jo.jo_no', 'DESC');
-
-        
-        return $builder->paginate(10);
+        return $builder
+            ->orderBy('jo.date', 'DESC')
+            ->orderBy('jo.jo_no', 'DESC')
+            ->paginate(10);
     }
 
-    public function history($id,$start=null,$end=null)
+    public function history($id, $start = null, $end = null, $tenantId = 0)
     {
-        if (($start!=null) && ($end!=null)) {            
-            
-            return $this->select('jo.*')
-                ->where('equipment_id', $id)
-                ->where('`date` >=', $start)
-                ->where('`date` <=', $end)
-                ->orderBy('date','DESC');                
-
+        if ((int) $tenantId <= 0) {
+            return $this->where('id', 0);
         }
-        return $this->select('jo.*')
-            ->where('equipment_id', $id)
-            ->orderBy('date','DESC');
+
+        $builder = $this->select('jo.*')
+            ->where('jo.tenant_id', $tenantId)
+            ->where('jo.equipment_id', $id);
+
+        if ($start !== null && $end !== null) {
+            $builder->where('jo.date >=', $start)
+                    ->where('jo.date <=', $end);
+        }
+
+        return $builder->orderBy('jo.date', 'DESC');
     }
 }

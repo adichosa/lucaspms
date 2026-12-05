@@ -197,22 +197,33 @@ class Equipments extends Controller
         return redirect()->to(base_url('/equipments?search=' . $this->request->getVar('search')));
     }
 
+    
     public function getEquipments()
     {
         $search = $this->request->getVar('search');
-        $equipmentModel = new equipmentModel();
 
-        if ($search) {
-            $data = $equipmentModel           
-            ->like('code', $search)
-            ->findAll();
-        } else {
-            $data = $equipmentModel         
-            ->orderBy('code', 'ASC')
-            ->findAll();
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([]);
         }
 
-        // Return JSON
+        $equipmentModel = new equipmentModel();
+
+        $builder = $equipmentModel
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->like('code', $search);
+        }
+
+        $data = $builder
+            ->orderBy('code', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON($data);
     }
+
 }

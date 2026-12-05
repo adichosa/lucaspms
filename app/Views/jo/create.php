@@ -546,6 +546,7 @@
             allowClear: true,
             width: 'resolve', // makes it fit input group width
             containerCssClass: 'form-control select2-custom',
+            
         
             ajax: {
                 url: '<?=base_url("equipment-operators/get-equipmentoperators")?>', // your backend endpoint
