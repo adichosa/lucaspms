@@ -121,24 +121,57 @@ class Suppliers extends Controller
         return redirect()->to(base_url('/suppliers?search=' . $this->request->getVar('search')));
     }
  
+    // public function getSuppliers()
+    // {
+    //     $search = $this->request->getVar('search');
+    //     $supplierModel = new supplierModel();
+
+    //     if ($search) {
+    //         $data = $supplierModel           
+    //         ->like('name', $search)
+    //         ->findAll();
+    //     } else {
+    //         $data = $supplierModel         
+    //         ->orderBy('name', 'ASC')
+    //         ->findAll();
+    //     }
+
+    //     // Return JSON
+    //     return $this->response->setJSON($data);
+    // }
+
+
     public function getSuppliers()
     {
-        $search = $this->request->getVar('search');
-        $supplierModel = new supplierModel();
+        // Resolve effective tenant
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        if ($search) {
-            $data = $supplierModel           
-            ->like('name', $search)
-            ->findAll();
-        } else {
-            $data = $supplierModel         
-            ->orderBy('name', 'ASC')
-            ->findAll();
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([]);
         }
 
-        // Return JSON
+        $search = $this->request->getVar('search');
+
+        $supplierModel = new supplierModel();
+
+        $builder = $supplierModel
+            ->where('tenant_id', $tenantId);
+
+        if ($search) {
+            $builder->like('name', $search);
+        }
+
+        $data = $builder
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON($data);
     }
+
 
     public function getSuppliers2()
     {

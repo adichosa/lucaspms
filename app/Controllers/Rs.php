@@ -965,24 +965,56 @@ class Rs extends Controller
         
 
         // Equipment
+        // $data['rs']['equipment'] = null;
+
+        // if (!empty($rs['equipment_id'])) {
+        //     $data['rs']['equipment'] = $this->equipmentModel
+        //         ->where('id', $rs['equipment_id'])
+        //         ->where('tenant_id', $tenantId)
+        //         ->first();
+        // }
+
+        // // Equipment operator
+        // $data['rs']['equipment_operator'] = null;
+
+        // if (!empty($rs['equipment_operator_id'])) {
+        //     $data['rs']['equipment_operator'] = $this->equipmentoperatorModel
+        //         ->where('id', $rs['equipment_operator_id'])
+        //         ->where('tenant_id', $tenantId)
+        //         ->first();
+        // }
+
+
+        // Determine equipment ID: RS first, then associated JO
+        $equipmentId = !empty($rs['equipment_id'])
+            ? (int) $rs['equipment_id']
+            : (int) ($data['rs']['jo']['equipment_id'] ?? 0);
+
+        // Equipment
         $data['rs']['equipment'] = null;
 
-        if (!empty($rs['equipment_id'])) {
+        if ($equipmentId > 0) {
             $data['rs']['equipment'] = $this->equipmentModel
-                ->where('id', $rs['equipment_id'])
+                ->where('id', $equipmentId)
                 ->where('tenant_id', $tenantId)
                 ->first();
         }
+
+        // Determine operator ID: RS first, then JO driver_id
+        $operatorId = !empty($rs['equipment_operator_id'])
+            ? (int) $rs['equipment_operator_id']
+            : (int) ($data['rs']['jo']['driver_id'] ?? 0);
 
         // Equipment operator
         $data['rs']['equipment_operator'] = null;
 
-        if (!empty($rs['equipment_operator_id'])) {
+        if ($operatorId > 0) {
             $data['rs']['equipment_operator'] = $this->equipmentoperatorModel
-                ->where('id', $rs['equipment_operator_id'])
+                ->where('id', $operatorId)
                 ->where('tenant_id', $tenantId)
                 ->first();
         }
+
 
         // Preserve existing view variables
         $data['page_name'] = 'RS';
@@ -1082,25 +1114,57 @@ class Rs extends Controller
                 formatEmployeeName($data['rs']['approved_by']);
         }
 
+        // // Equipment
+        // $data['rs']['equipment'] = null;
+
+        // if (!empty($rs['equipment_id'])) {
+        //     $data['rs']['equipment'] = $this->equipmentModel
+        //         ->where('id', $rs['equipment_id'])
+        //         ->where('tenant_id', $tenantId)
+        //         ->first();
+        // }
+
+        // // Equipment operator
+        // $data['rs']['equipment_operator'] = null;
+
+        // if (!empty($rs['equipment_operator_id'])) {
+        //     $data['rs']['equipment_operator'] = $this->equipmentoperatorModel
+        //         ->where('id', $rs['equipment_operator_id'])
+        //         ->where('tenant_id', $tenantId)
+        //         ->first();
+        // }
+
+
+        // Determine equipment ID: RS first, then associated JO
+        $equipmentId = !empty($rs['equipment_id'])
+            ? (int) $rs['equipment_id']
+            : (int) ($data['rs']['jo']['equipment_id'] ?? 0);
+
         // Equipment
         $data['rs']['equipment'] = null;
 
-        if (!empty($rs['equipment_id'])) {
+        if ($equipmentId > 0) {
             $data['rs']['equipment'] = $this->equipmentModel
-                ->where('id', $rs['equipment_id'])
+                ->where('id', $equipmentId)
                 ->where('tenant_id', $tenantId)
                 ->first();
         }
+
+        // Determine operator ID: RS first, then JO driver_id
+        $operatorId = !empty($rs['equipment_operator_id'])
+            ? (int) $rs['equipment_operator_id']
+            : (int) ($data['rs']['jo']['driver_id'] ?? 0);
 
         // Equipment operator
         $data['rs']['equipment_operator'] = null;
 
-        if (!empty($rs['equipment_operator_id'])) {
+        if ($operatorId > 0) {
             $data['rs']['equipment_operator'] = $this->equipmentoperatorModel
-                ->where('id', $rs['equipment_operator_id'])
+                ->where('id', $operatorId)
                 ->where('tenant_id', $tenantId)
                 ->first();
         }
+
 
         // Preserve existing view variables
         $data['page_name'] = 'RS';

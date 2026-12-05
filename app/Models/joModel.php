@@ -38,14 +38,15 @@ class JoModel extends Model
         'editable'
     ];
 
+    
     public function search($searchTerm = '', $status = '', $tenantId = 0)
     {
         if ((int) $tenantId <= 0) {
             return [];
         }
 
-        $status = array_filter(
-            array_map('trim', explode(',', strtolower($status)))
+        $statuses = array_filter(
+            array_map('trim', explode(',', strtolower((string) $status)))
         );
 
         $builder = $this->select("
@@ -66,8 +67,9 @@ class JoModel extends Model
                 'equipments.id = jo.equipment_id
                 AND equipments.tenant_id = jo.tenant_id'
             )
-            ->where('jo.tenant_id', $tenantId);
+            ->where('jo.tenant_id', (int) $tenantId);
 
+        // Search
         if (!empty($searchTerm)) {
             $builder->groupStart()
                 ->like('equipments.plate_no', $searchTerm)
@@ -76,14 +78,11 @@ class JoModel extends Model
             ->groupEnd();
         }
 
-        if (!empty($status)) {
-            $builder->groupStart();
-
-            if (in_array('cancelled', $status, true)) {
-                $builder->where('jo.cancelled', 1);
-            }
-
-            $builder->groupEnd();
+        // Status filter
+        if (in_array('cancelled', $statuses, true)) {
+            $builder->where('jo.cancelled', 1);
+        } elseif (in_array('active', $statuses, true)) {
+            $builder->where('jo.cancelled', 0);
         }
 
         return $builder
@@ -91,11 +90,21 @@ class JoModel extends Model
             ->orderBy('jo.jo_no', 'DESC')
             ->paginate(10);
     }
-
+    
     public function history($id, $start = null, $end = null, $tenantId = 0)
     {
-        if ((int) $tenantId <= 0) {
-            return $this->where('id', 0);
+        if ((int) $tenantId <= 0 || (int) $id <= 0) {
+            return $this->where('jo.id', 0);
+        }
+
+        // Verify equipment belongs to the active tenant
+        $equipmentExists = $this->db->table('equipments')
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->countAllResults();
+
+        if (!$equipmentExists) {
+            return $this->where('jo.id', 0);
         }
 
         $builder = $this->select('jo.*')
@@ -109,4 +118,5 @@ class JoModel extends Model
 
         return $builder->orderBy('jo.date', 'DESC');
     }
+
 }

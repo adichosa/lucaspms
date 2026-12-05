@@ -300,6 +300,7 @@
             width: 'resolve', // makes it fit input group width
             containerCssClass: 'form-control select2-custom',
         
+
             ajax: {
                 url: '<?=base_url("suppliers/get-suppliers")?>', // your backend endpoint
                 dataType: 'json',
@@ -414,21 +415,36 @@
 
             $('.btnSave').prop('disabled', true);
 
-            //save materials
+            // //save materials
+            // let rows = [];
+            // $('#itemTable tbody tr').each(function() {
+            //     const row = $(this);
+
+            //     // if (row.find('.item-select').val()){
+            //         rows.push({
+            //             // id: row.data('id'), 
+            //             id: '',                   
+            //             item_id: row.find('.item_id').text(),
+            //             amount: row.find('.amount').text().trim(),
+            //             qty: row.find('.quantity').text().trim(),
+            //             price: row.find('.price').text().trim()
+            //         });
+            //     // }
+            // });
+
             let rows = [];
+
             $('#itemTable tbody tr').each(function() {
                 const row = $(this);
 
-                // if (row.find('.item-select').val()){
-                    rows.push({
-                        // id: row.data('id'), 
-                        id: '',                   
-                        item_id: row.find('.item_id').text(),
-                        amount: row.find('.amount').text().trim(),
-                        qty: row.find('.quantity').text().trim(),
-                        price: row.find('.price').text().trim()
-                    });
-                // }
+                rows.push({
+                    id: '',
+                    rs_id: row.attr('data-rs-id'),
+                    item_id: row.find('.item_id').text().trim(),
+                    amount: row.find('.amount').text().trim(),
+                    qty: row.find('.quantity').text().trim(),
+                    price: row.find('.price').text().trim()
+                });
             });
 
             var po = $('#poForm').serializeArray();
@@ -609,7 +625,7 @@
                     
                         let brand = ((row.item.brand) != null)?  row.item.brand.name:'';
                         html += `
-                        <tr data-id="${row.id}" class="new-row">
+                        <tr data-id="${row.id}" data-rs-id="${id}" class="new-row">
                             <td><input type="checkbox" class="row-check"></td>
                             <td>—</td>
                             <td style="display:none;" class="item_id">${row.item.id}</td>

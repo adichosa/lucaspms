@@ -77,53 +77,129 @@ class Report extends BaseController
 
     
 
+    
     public function jo($id)
     {
-        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
-        
-        $type = pathinfo($image_path, PATHINFO_EXTENSION);
-        $data = file_get_contents($image_path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        // Resolve active tenant
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
-        $jo = $this->joModel->find($id);
-        $jo['inspected_by'] = $this->userModel->find($jo['inspected_by']);
-        $jo['conducted_by'] = $this->userModel->find($jo['conducted_by']);   
-        if ($jo['inspected_by']) $jo['inspected_by']['formatted_name']         =  formatEmployeeName($jo['inspected_by']);
-        if ($jo['conducted_by']) $jo['conducted_by']['formatted_name']         =  formatEmployeeName($jo['conducted_by']);
-
-
-        $jo['project'] = $this->projectModel->find($jo['project_id']);
-        $jo['detail'] = $this->jodetailModel->where(['jo_id'=>$id])->findAll();
-        $jo['equipment'] = $this->equipmentModel->find($jo['equipment_id']);
-        $jo['driver'] = $this->equipmentoperatorModel->find($jo['driver_id']);        
-        $jo['project_engineer'] = $this->userModel->find($jo['project_engineer_id']);
-        $jo['trial_run'] = unserialize($jo['trial_run']);
-        $jo['trial_run']['conducted_by'] = $this->userModel->find($jo['trial_run']['conducted_by']);
-        $jo['trial_run']['inspected_by'] = $this->userModel->find($jo['trial_run']['inspected_by']);
-
-        if ($jo['trial_run']['conducted_by']) $jo['trial_run']['conducted_by']['formatted_name']         =  formatEmployeeName($jo['trial_run']['conducted_by']);
-        if ($jo['trial_run']['inspected_by']) $jo['trial_run']['inspected_by']['formatted_name']         =  formatEmployeeName($jo['trial_run']['inspected_by']);
-        // dd($jo);
-
-        $categories=[]; //form category list
-        foreach ($jo['detail'] as $key => $value) {
-            $jo['detail'][$key]['item'] = $this->itemModel->find($value['item_id']);
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)->setBody('Invalid tenant context.');
         }
 
-        // dd($rs);
+        // Verify JO belongs to the active tenant
+        $jo = $this->joModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
 
+        if (!$jo) {
+            return $this->response->setStatusCode(404)->setBody('Job Order not found.');
+        }
+
+        // Helper for tenant-scoped user lookup
+        $findTenantUser = function ($userId) use ($tenantId) {
+            if (empty($userId)) {
+                return null;
+            }
+
+            return $this->userModel
+                ->where('tenant_id', $tenantId)
+                ->find($userId);
+        };
+
+        // Inspector and conductor
+        $jo['inspected_by'] = $findTenantUser($jo['inspected_by']);
+        $jo['conducted_by'] = $findTenantUser($jo['conducted_by']);
+
+        if ($jo['inspected_by']) {
+            $jo['inspected_by']['formatted_name'] =
+                formatEmployeeName($jo['inspected_by']);
+        }
+
+        if ($jo['conducted_by']) {
+            $jo['conducted_by']['formatted_name'] =
+                formatEmployeeName($jo['conducted_by']);
+        }
+
+        // Project
+        $jo['project'] = $this->projectModel
+            ->where('tenant_id', $tenantId)
+            ->find($jo['project_id']);
+
+        // JO details
+        $jo['detail'] = $this->jodetailModel
+            ->where('tenant_id', $tenantId)
+            ->where('jo_id', $id)
+            ->findAll();
+
+        // Equipment
+        $jo['equipment'] = $this->equipmentModel
+            ->where('tenant_id', $tenantId)
+            ->find($jo['equipment_id']);
+
+        // Driver
+        $jo['driver'] = $this->equipmentoperatorModel
+            ->where('tenant_id', $tenantId)
+            ->find($jo['driver_id']);
+
+        // Project engineer
+        $jo['project_engineer'] =
+            $findTenantUser($jo['project_engineer_id']);
+
+        // Trial run
+        $trialRun = !empty($jo['trial_run'])
+            ? unserialize($jo['trial_run'], ['allowed_classes' => false])
+            : [];
+
+        $jo['trial_run'] = is_array($trialRun) ? $trialRun : [];
+
+        $jo['trial_run']['conducted_by'] =
+            $findTenantUser($jo['trial_run']['conducted_by'] ?? null);
+
+        $jo['trial_run']['inspected_by'] =
+            $findTenantUser($jo['trial_run']['inspected_by'] ?? null);
+
+        if ($jo['trial_run']['conducted_by']) {
+            $jo['trial_run']['conducted_by']['formatted_name'] =
+                formatEmployeeName($jo['trial_run']['conducted_by']);
+        }
+
+        if ($jo['trial_run']['inspected_by']) {
+            $jo['trial_run']['inspected_by']['formatted_name'] =
+                formatEmployeeName($jo['trial_run']['inspected_by']);
+        }
+
+        // Load tenant-scoped items for JO details
+        foreach ($jo['detail'] as $key => $value) {
+            $jo['detail'][$key]['item'] = $this->itemModel
+                ->where('tenant_id', $tenantId)
+                ->find($value['item_id']);
+        }
+
+        // Letterhead
+        $image_path = FCPATH . 'public/images/letter-head.png';
+
+        if (!is_file($image_path)) {
+            return $this->response->setStatusCode(500)->setBody('Letterhead image not found.');
+        }
+
+        $type = pathinfo($image_path, PATHINFO_EXTENSION);
+        $imageData = file_get_contents($image_path);
+        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($imageData);
+
+        // Report data
         $data = [
-            "title"     => "Job Order",
-            "logo"      => $base64,
-            "jo"        => $jo,
+            "title" => "Job Order",
+            "logo"  => $base64,
+            "jo"    => $jo,
         ];
-
-        
 
         $html = view('reports/jo', $data);
 
         $options = new Options();
-        $options->set('isRemoteEnabled', true); // optional for URLs
+        $options->set('isRemoteEnabled', true);
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html);
@@ -133,9 +209,6 @@ class Report extends BaseController
         if (ob_get_length()) {
             ob_end_clean();
         }
-
-        // ini_set('zlib.output_compression', 'Off');
-        // $dompdf->stream("rs.pdf", ["Attachment"=>false]);
 
         $pdf = $dompdf->output();
 
@@ -148,6 +221,7 @@ class Report extends BaseController
             ->setHeader('Content-Disposition', 'inline; filename="jo.pdf"')
             ->setBody($pdf);
     }
+
 
     // public function rs($id)
     // {

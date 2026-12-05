@@ -50,63 +50,38 @@ class Jo extends Controller
         $this->equipmentoperatorModel = new equipmentoperatorModel();
     }
 
+    // public function search()
+    // {
+    //     $status = '';
+
+    //     //status is array. used implode to transform into a delimited string 
+    //     if (!empty($this->request->getVar('status')))
+    //         $status = implode(",",$this->request->getVar('status'));
+        
+    //     return redirect()->to(base_url('/jo?search=' . $this->request->getVar('search') . 
+    //         "&status=". $status));
+    // }   
+
+        
     public function search()
     {
-        $status = '';
+        $search = (string) $this->request->getVar('search');
+        $status = $this->request->getVar('status') ?? [];
 
-        //status is array. used implode to transform into a delimited string 
-        if (!empty($this->request->getVar('status')))
-            $status = implode(",",$this->request->getVar('status'));
-        
-        return redirect()->to(base_url('/jo?search=' . $this->request->getVar('search') . 
-            "&status=". $status));
-    }   
+        if (!is_array($status)) {
+            $status = [$status];
+        }
 
-    // public function index()
-    // {
-    //     $data['title'] = 'JO List';       
+        $status = implode(',', array_filter($status));
 
-    //     // Load Jo Model
-    //     $model = new JoModel();
+        return redirect()->to(
+            base_url('/jo?' . http_build_query([
+                'search' => $search,
+                'status' => $status
+            ]))
+        );
+    }
 
-    //     // Default search term is empty
-    //     $searchTerm = $this->request->getGet('search') ?? '';
-    //     $status = $this->request->getGet('status') ?? '';
-    //     $data['status'] = explode(',',$status);
-
-    //     // Paginate results, passing search term as filter
-    //     // $data['jo'] = $model->search($searchTerm, $status);
-
-
-    //     $tenantId = (int) session()->get('is_super_admin') === 1
-    //         ? (int) session()->get('active_tenant_id')
-    //         : (int) session()->get('tenant_id');
-
-    //     $data['jo'] = $this->joModel->search($searchTerm, $status, $tenantId);
-
-    //     foreach ($data['jo'] as $key => $value) {
-    //         $data['jo'][$key]['project'] = $this->projectModel->find($value['project_id']);
-    //         $data['jo'][$key]['equipment'] = $this->equipmentModel->find($value['equipment_id']);
-
-
-    //         $data['jo'][$key]['color'] = ($value['status']=='cancelled') ? 'red' : '';
-    //     }
-
-    //     // dd($data);
-        
-    //     // Pass pager
-    //     $data['pager'] = $model->pager;
-    //     $data['page_name'] = 'JO';
-    //     $data['search'] = $searchTerm;
-    //     $page = $this->request->getGet('page') ?? 1;
-    //     $data['page'] = $page;
-        
-
-    //     // dd($data);
-
-    //     // Return the view with the data
-    //     return view('jo/index', $data);
-    // }
 
 
     public function index()
@@ -823,45 +798,6 @@ class Jo extends Controller
         return true;
     }
 
-
-
-    // public function edit($id,$page,$search='')
-    // {
-    //     $data['title']                      = 'Edit JO Slip';
-    //     $data['jo']                         = $this->joModel->find($id);       
-
-    //     $data['jo']['project']              =  $this->projectModel->find( @$data['jo']['project_id']);     
-        
-    //     $data['jo']['inspected_by']         =  $this->userModel->find( @$data['jo']['inspected_by']);  
-    //     $data['jo']['conducted_by']         =  $this->userModel->find( @$data['jo']['conducted_by']); 
-    //     $data['jo']['inspected_by']['formatted_name']         =  formatEmployeeName($data['jo']['inspected_by'] );  
-    //     $data['jo']['conducted_by']['formatted_name']         =  formatEmployeeName($data['jo']['conducted_by']);  
-    //     $data['jo']['driver']               =  $this->equipmentoperatorModel->find( @$data['jo']['driver_id']); 
-    //     $data['jo']['project_engineer']     =  $this->userModel->find( @$data['jo']['project_engineer_id']);
-
-    //     // $data['manual']['gasstation']           =  $this->gasstationModel->find( @$data['rs']['gas_station_id']); 
-    //     $data['jo']['equipment']            =  $this->equipmentModel->find( @$data['jo']['equipment_id']); 
-    //     $data['jo']['equipment_operator']   =  $this->equipmentoperatorModel->find( @$data['jo']['equipment_operator_id']); 
-
-    //     $trial_run                          = unserialize(@$data['jo']['trial_run']);
-    //     $data['jo']['trial_run']            = $trial_run;
-    //     $data['jo']['trial_run']['inspected_by']            = $this->userModel->find( @$data['jo']['trial_run']['inspected_by']); 
-    //     $data['jo']['trial_run']['conducted_by']            = $this->userModel->find( @$data['jo']['trial_run']['conducted_by']); 
-    //     $data['jo']['trial_run']['inspected_by']['formatted_name']            = formatEmployeeName($data['jo']['trial_run']['inspected_by']); 
-    //     $data['jo']['trial_run']['conducted_by']['formatted_name']            = formatEmployeeName($data['jo']['trial_run']['conducted_by']); 
-
-    //     // dd($data);
-    //     $data['page_name']                  = 'JO';
-       
-    //     $data['page'] = $page;
-    //     $data['search'] = $search;
-
-    //     // dd($data);
-        
-    //     return view('jo/edit', $data);
-    // }
-
-
     public function edit($id, $page, $search = '')
     {
         $data['title'] = 'Edit Job Order Slip';
@@ -983,8 +919,6 @@ class Jo extends Controller
         return view('jo/edit', $data);
     }
 
-
-   
     public function view($id, $page, $search = '')
     {
         $data['title'] = 'View JO Slip';
@@ -1168,6 +1102,7 @@ class Jo extends Controller
     }
 
     
+
     public function delete($id, $page = '', $search = '')
     {
         $tenantId = (int) session()->get('is_super_admin') === 1
@@ -1185,6 +1120,20 @@ class Jo extends Controller
 
         if (!$jo) {
             return redirect()->back()->with('error', 'JO not found.');
+        }
+
+        // Prevent deletion if JO is linked to an RS
+        $rsExists = \Config\Database::connect()
+            ->table('rs')
+            ->where('tenant_id', $tenantId)
+            ->where('jo_id', $id)
+            ->countAllResults();
+
+        if ($rsExists > 0) {
+            return redirect()->back()->with(
+                'error',
+                'Cannot delete JO. It is already linked to a Request Slip.'
+            );
         }
 
         $db = \Config\Database::connect();
@@ -1220,6 +1169,8 @@ class Jo extends Controller
             return redirect()->back()->with('error', 'Unable to delete JO.');
         }
     }
+
+    
     
     public function delete_selected()
     {
@@ -1248,16 +1199,24 @@ class Jo extends Controller
             fn($id) => is_numeric($id) && (int) $id > 0
         )));
 
+        $ids = array_map('intval', $ids);
+
         if (empty($ids)) {
             return $this->response->setJSON([
                 'status' => 'no_selection'
             ]);
         }
 
-        // Verify every selected detail belongs to this tenant
+        // Verify selected details and parent JOs belong to this tenant
         $validDetails = $this->jodetailModel
-            ->where('tenant_id', $tenantId)
-            ->whereIn('id', $ids)
+            ->select('jo_detail.id')
+            ->join(
+                'jo',
+                'jo.id = jo_detail.jo_id AND jo.tenant_id = jo_detail.tenant_id'
+            )
+            ->where('jo_detail.tenant_id', $tenantId)
+            ->where('jo.tenant_id', $tenantId)
+            ->whereIn('jo_detail.id', $ids)
             ->findAll();
 
         if (count($validDetails) !== count($ids)) {
@@ -1297,6 +1256,7 @@ class Jo extends Controller
             ]);
         }
     }
+
 
    
     public function getJO()
