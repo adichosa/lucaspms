@@ -217,71 +217,78 @@ if (!function_exists('generate')){
     }
 }
 
-if (!function_exists('getAvailableItemStock_2')){
-    function getAvailableItemStock_2($stockcard, $wrs_id, $qty_needed){
+
+if (!function_exists('getAvailableItemStock_2')) {
+    function getAvailableItemStock_2(
+        $stockcard,
+        $wrs_id,
+        $qty_needed,
+        $tenantId
+    ) {
         $rirdispenseFifoModel = model(rirdispenseFifoModel::class);
         $stockcarddetailModel = model(stockcarddetailModel::class);
-        
 
-        foreach ($stockcard as $key => $value) {
-            // $value=$stockcard[0];
+        $remainingQty = (float) $qty_needed;
+        $allocations = [];
 
-            $qty_released=0;
-            $stockcard_detail = $stockcarddetailModel
-                ->where(['stock_card_id'=>$value['id'], 'movement_type'=>'IN'])
-                ->findAll();
-            
-                $qty_available=0;
-                $total_qty_released=0;
-            foreach ($stockcard_detail as $key2 => $value2) {
-                $qty_released_prev = $rirdispenseFifoModel
-                    ->getQtyReleased($value2['id']);
-                // var_dump($qty_released);
-
-                
-
-                if (!empty($qty_released_prev)){
-                    $qty_available = $value2['quantity'] - $qty_released_prev[0]['total_qty_released'];
-                }else{
-                    $qty_available = $value2['quantity'];
-                }
-
-                if ($qty_available > 0){
-                    if ($qty_needed <= $qty_available){
-                        $qty_released = (int) $qty_needed;
-                        $qty_available -= (int) $qty_released;
-                    }else{
-                        $qty_released = (int) $qty_available;
-                        $qty_available = 0;
-                    }
-
-                    $rirdispenseFifoModel->insert([
-                        'stockcard_detail_id'   => $value2['id'],
-                        'wrs_id'                => $wrs_id,
-                        'rir_id'                => $value2['rir_id'],
-                        'qty_released'          => $qty_released
-
-                    ]);
-
-                    $qty_needed -= (int) $qty_released;
-                    $total_qty_released += $qty_released;
-                }
-                
-                if ($qty_needed == 0){
-                     return $total_qty_released;
-                }
-
-
-                // echo "<br /><br />";
-            }
-
-           
-
-            
-           
+        if ($remainingQty <= 0) {
+            return false;
         }
 
-        // echo "</pre>";
-        // die();
+        // Resolve available stock using FIFO.
+        foreach ($stockcard as $card) {
+            $receipts = $stockcarddetailModel
+                ->where('stock_card_id', $card['id'])
+                ->where('movement_type', 'IN')
+                ->where('tenant_id', $tenantId)
+                ->orderBy('date', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->findAll();
+
+            foreach ($receipts as $receipt) {
+                if ($remainingQty <= 0.00001) {
+                    break 2;
+                }
+
+                $released = $rirdispenseFifoModel->getQtyReleased(
+                    $receipt['id'],
+                    $tenantId
+                );
+
+                $alreadyReleased = (float) ($released['total_qty_released'] ?? 0);
+
+                $availableQty = (float) $receipt['quantity'] - $alreadyReleased;
+
+                if ($availableQty <= 0.00001) {
+                    continue;
+                }
+
+                $allocatedQty = min($remainingQty, $availableQty);
+
+                $allocations[] = [
+                    'stockcard_detail_id' => (int) $receipt['id'],
+                    'rir_id' => $receipt['rir_id'],
+                    'qty_released' => $allocatedQty,
+                    'wrs_id' => (int) $wrs_id,
+                    'tenant_id' => (int) $tenantId
+                ];
+
+                $remainingQty -= $allocatedQty;
+            }
+        }
+
+        // Do not create partial FIFO allocations.
+        if ($remainingQty > 0.00001) {
+            return false;
+        }
+
+        // Save allocations only after validating the full quantity.
+        foreach ($allocations as $allocation) {
+            if (!$rirdispenseFifoModel->insert($allocation)) {
+                throw new \RuntimeException('Failed to save FIFO allocation.');
+            }
+        }
+
+        return (float) $qty_needed;
     }
 }

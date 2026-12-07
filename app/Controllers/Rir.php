@@ -1288,38 +1288,6 @@ class RIR extends Controller
         
         return $this->response->setJSON(['status' => 'success']);
     }
-
-    // public function delete($control_no,$page,$search='',$project='')
-    // {
-    //     //Deduct to qty_delivered field under rsdetail first before deleting
-    //     // $rir = $this->rirModel->find($id);    
-    //     $rirs = $this->rirModel->where(['id'=>$control_no])->findAll();
-
-    //     foreach ($rirs as $key => $rir) {
-    //         $id = $rir['id'];
-        
-
-    //         $rirdetail = $this->rirdetailModel->where(['rir_id'=>$id])->findAll();
-    //         foreach ($rirdetail as $key => $item) {
-    //             $podetail_id = $this->podetailModel->where(['po_id'=>$rir['po_id'],'item_id'=>$item['item_id']])->findAll();
-
-    //             if (isset($podetail_id[0])){
-    //                 $this->podetailModel->update( @$podetail_id[0]['id'],['qty_delivered'=> (@$podetail_id[0]['qty_delivered'] - @$item['qty']) ]);
-    //             }
-    //         }
-
-    //         //Remove from stockcard_detail table first before deletion        
-    //         foreach ($rirdetail as $key => $rd) {
-    //             $this->stockcarddetailModel->where(['id'=>$rd['stockcard_detail_id']])->delete();
-    //         }
-
-    //         //Delete RIR entries
-    //         $this->rirModel->delete($id);
-    //         $this->rirdetailModel->where(['rir_id'=>$id])->delete();
-    //     }
-
-    //     return redirect()->to(base_url('/rir/?page='.$page.'&search='.$search.'&project='.$project))->with('success', 'RIR deleted successfully');
-    // }   
     
     
     public function delete($control_no, $page, $search = '', $project = '')
@@ -1451,6 +1419,21 @@ class RIR extends Controller
                             'have already been withdrawn.'
                         );
                     }
+
+
+                    // Prevent deletion if this receipt has been allocated to a WRS or another FIFO transaction.
+                    $fifoUsage = $db->table('rir_dispense_fifo')
+                        ->where('stockcard_detail_id', $stockcardDetailId)
+                        ->where('tenant_id', $tenantId)
+                        ->where('qty_released >', 0)
+                        ->countAllResults();
+
+                    if ($fifoUsage > 0) {
+                        throw new \Exception(
+                            'Cannot delete this RIR. Some received materials have already been allocated through FIFO to a WRS or another transaction.'
+                        );
+                    }
+
 
                     // Restore PO delivered quantity.
                     $newDelivered = (float) $poDetail['qty_delivered']

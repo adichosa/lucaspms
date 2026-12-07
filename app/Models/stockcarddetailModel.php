@@ -14,14 +14,21 @@ class StockcarddetailModel extends Model
         'remarks','reference','date','meta', 'tenant_id'
     ];
 
-    public function search($field,$value)
+    
+    public function search($field, $value, $tenantId = null)
     {
-        return $this->where($field, $value)
-        ->orderBy('date','ASC')
-        ->orderBy('movement_type','ASC')
-        ->findAll();
-        
+        $builder = $this->where($field, $value);
+
+        if ($tenantId !== null) {
+            $builder->where('tenant_id', $tenantId);
+        }
+
+        return $builder
+            ->orderBy('date', 'ASC')
+            ->orderBy('movement_type', 'ASC')
+            ->findAll();
     }
+
 
     public function getQtyReleased($id){
         return $this->select('SUM(qty_released) AS total_qty_released')

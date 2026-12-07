@@ -45,38 +45,53 @@ class Wrs extends Controller
         $this->projectmaterialModel = new projectmaterialModel();
     }
 
+  
+
+
     public function index()
     {
-        $data['title'] = 'WRS List';       
+        $data['title'] = 'WRS List';
 
-        // Load WRS Model
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->back()->with('error', 'Invalid tenant context.');
+        }
+
         $model = new WrsModel();
 
-        // Default search term is empty
         $project_ = $this->request->getGet('project') ?? '';
         $searchTerm = $this->request->getGet('search') ?? '';
-        $searchTerm = ($searchTerm  == '00000') ? '' : $searchTerm;
+        $searchTerm = ($searchTerm === '00000') ? '' : $searchTerm;
 
-        // Paginate results, passing search term as filter
-        if (!empty($searchTerm) || !empty($project_)){
-            $data['wrs'] = $model->search($project_, $searchTerm)->paginate(10);
-            foreach ($data['wrs'] as $key => $value) {
-                $data['wrs'][$key]['origin_project'] = $this->projectModel->find($value['origin_project_id']);
-                $data['wrs'][$key]['destination_project'] = $this->projectModel->find($value['destination_project_id']);
-            }
+        $data['wrs'] = $model
+            ->search($project_, $searchTerm, $tenantId)
+            ->paginate(10);
+
+        foreach ($data['wrs'] as $key => $value) {
+            $data['wrs'][$key]['origin_project'] = $this->projectModel
+                ->where('id', $value['origin_project_id'])
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            $data['wrs'][$key]['destination_project'] = $this->projectModel
+                ->where('id', $value['destination_project_id'])
+                ->where('tenant_id', $tenantId)
+                ->first();
         }
-            
-        // Pass pager
+
         $data['pager'] = $model->pager;
         $data['page_name'] = 'WRS';
         $data['search'] = $searchTerm;
-        $page = $this->request->getGet('page') ?? 1;
-        $data['page'] = $page;
+        $data['page'] = $this->request->getGet('page') ?? 1;
         $data['project'] = $project_;
-        
-        // Return the view with the data
+
         return view('wrs/index', $data);
     }
+
 
     public function search() 
     {
@@ -94,359 +109,984 @@ class Wrs extends Controller
         return null; // return null if not found
     }
 
+    
+
+
     public function fetch()
     {
-        $wrs_id = $this->request->getGet('wrs_id');        
-        $wrs_detail = $this->wrsdetailModel->search('wrs_id',$wrs_id);    
-       
+        $wrsId = (int) $this->request->getGet('wrs_id');
 
-        foreach ($wrs_detail as $key => $value) {
-            $wrs_detail[$key]['item'] = $this->itemModel->find($value['item_id']);
-            
-            // $rs_detail[$key]['rs'] = $this->rsModel->find($value['rs_id']);
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
-            // foreach ($pos as $key2 => $po) {
-            //     // $rs_detail[$key]['po'] = 
-            //     $res = $this->podetailModel->where(['po_id'=>$po['id'], 'item_id'=>$value['item_id']])->findAll();
-            //     if (!empty($res)){
-            //         $rs_detail[$key]['po_no'][] = $po['po_no'];
-            //     }else{
-            //         $rs_detail[$key]['po_no'][] = "—";
-            //     }
-            // }
+        if ($wrsId <= 0 || $tenantId <= 0) {
+            return $this->response->setJSON([]);
         }
-       
-        return $this->response->setJSON( $wrs_detail );
+
+        // Validate WRS ownership.
+        $wrs = $this->wrsModel
+            ->where('id', $wrsId)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$wrs) {
+            return $this->response->setJSON([]);
+        }
+
+        $wrsDetail = $this->wrsdetailModel
+            ->where('wrs_id', $wrsId)
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        foreach ($wrsDetail as $key => $value) {
+            $wrsDetail[$key]['item'] = $this->itemModel
+                ->where('id', $value['item_id'])
+                ->where('tenant_id', $tenantId)
+                ->first();
+        }
+
+        return $this->response->setJSON($wrsDetail);
     }
 
+
+    
     public function fetchProject()
     {
-        $rs_id = $this->request->getGet('rs_id');        
-        $rs = $this->rsModel->find($rs_id);       
-        $project = $this->projectModel->find($rs['project_id']);
+        $rsId = (int) $this->request->getGet('rs_id');
 
-        return $this->response->setJSON( $project );
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($rsId <= 0 || $tenantId <= 0) {
+            return $this->response->setJSON(null);
+        }
+
+        $rsModel = new RsModel();
+
+        $rs = $rsModel
+            ->where('id', $rsId)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$rs) {
+            return $this->response->setJSON(null);
+        }
+
+        $project = $this->projectModel
+            ->where('id', $rs['project_id'])
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        return $this->response->setJSON($project);
     }
-  
-
+   
     public function create()
     {
         $data['title'] = 'Add WRS';
         $data['page_name'] = 'WRS';
-        $data['clients'] = $this->wrsModel->findAll();       
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('/wrs'))
+                ->with('error', 'Invalid tenant context.');
+        }
+
+        $data['clients'] = $this->projectModel
+            ->where('tenant_id', $tenantId)
+            ->orderBy('code', 'ASC')
+            ->findAll();
+
+        $data['users'] = $this->userModel
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'active')
+            ->orderBy('fullname', 'ASC')
+            ->findAll();
 
         return view('wrs/create', $data);
-    }    
+    }
     
     public function store()
-    {  
-        $data=  $this->request->getJSON(); 
-        $wrs_no = $this->getValueByName($data, 'wrs_no');
-        $project = $this->getValueByName($data, 'origin_project');
+    {
+        $db = \Config\Database::connect();
+
+        $data = $this->request->getJSON();
+
+        if (!$data) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid request data.'
+            ]);
+        }
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid tenant context.'
+            ]);
+        }
+
+        $wrsNo = $this->getValueByName($data, 'wrs_no');
+        $originProjectId = (int) $this->getValueByName($data, 'origin_project');
 
         $exists = $this->wrsModel
-            ->where(['wrs_no'=> $wrs_no, 'origin_project_id'=>$project])->countAllResults() > 0;
+            ->where('wrs_no', $wrsNo)
+            ->where('origin_project_id', $originProjectId)
+            ->where('tenant_id', $tenantId)
+            ->countAllResults() > 0;
 
-        if ($exists) {     
-            
-            return $this->response->setJSON(['status' => 'error','msg'=>'WRS no. is already in used! Please select a unique one.']);
-        } else {
+        if ($exists) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'WRS no. is already in use! Please select a unique one.'
+            ]);
+        }
 
-            $requested_by = $this->getValueByName($data, 'requested_by');
-            $prepared_by = $this->getValueByName($data, 'prepared_by');
-            $approved_by = $this->getValueByName($data, 'approved_by');
-            if (!$requested_by || !$prepared_by || !$approved_by)
-                return $this->response->setJSON(['status' => 'error','msg'=>'Requested By, Prepared By and Approved By fields are mandatory!']);
-            
-            $origin_project_id = (int) $this->getValueByName($data, 'origin_project');
-            $date_needed = $this->getValueByName($data, 'date_needed');
+        $requestedBy = (int) $this->getValueByName($data, 'requested_by');
+        $preparedBy = (int) $this->getValueByName($data, 'prepared_by');
+        $approvedBy = (int) $this->getValueByName($data, 'approved_by');
 
-            $this->wrsModel->save([
-                'document_no'               => $this->getValueByName($data, 'document_no'),  
-                'revision_no'               => $this->getValueByName($data, 'revision_no'),  
-                'wrs_no'                    => $this->getValueByName($data, 'wrs_no'),            
-                'effectivity_date'          => $this->getValueByName($data, 'effectivity_date'),  
-                'date_requested'            => $this->getValueByName($data, 'date_requested'),
-                'date_needed'               => $date_needed,
-                'origin_project_id'         => $origin_project_id,  
-                'destination_project_id'    => (int) $this->getValueByName($data, 'destination_project'),
-                'purpose'                   => $this->getValueByName($data, 'purpose'),
-                'requested_by'              => (int) $this->getValueByName($data, 'requested_by'),
-                'prepared_by'               => (int) $this->getValueByName($data, 'prepared_by'),
-                'approved_by'               => (int) $this->getValueByName($data, 'approved_by'),
-                'created_by'                => (int) session()->get('user_id'),
-                
+        if (!$requestedBy || !$preparedBy || !$approvedBy) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Requested By, Prepared By and Approved By fields are mandatory!'
+            ]);
+        }
+
+        $dateNeeded = $this->getValueByName($data, 'date_needed');
+
+        $db->transBegin();
+
+        try {
+            $wrsData = [
+                'document_no' => $this->getValueByName($data, 'document_no'),
+                'revision_no' => $this->getValueByName($data, 'revision_no'),
+                'wrs_no' => $wrsNo,
+                'effectivity_date' => $this->getValueByName($data, 'effectivity_date'),
+                'date_requested' => $this->getValueByName($data, 'date_requested'),
+                'date_needed' => $dateNeeded,
+                'origin_project_id' => $originProjectId,
+                'destination_project_id' => (int) $this->getValueByName($data, 'destination_project'),
+                'purpose' => $this->getValueByName($data, 'purpose'),
+                'requested_by' => $requestedBy,
+                'prepared_by' => $preparedBy,
+                'approved_by' => $approvedBy,
+                'created_by' => (int) session()->get('user_id'),
+                'tenant_id' => $tenantId
+            ];
+
+            if (!$this->wrsModel->insert($wrsData)) {
+                throw new \RuntimeException('Failed to save WRS header.');
+            }
+
+            $wrsId = $this->wrsModel->getInsertID();
+
+            $materials = $this->getValueByName($data, 'materials');
+
+            $result = $this->storeMaterials(
+                $originProjectId,
+                $wrsId,
+                $dateNeeded,
+                'WRS',
+                $materials
+            );
+
+            if ($result !== true) {
+                throw new \RuntimeException('Failed to save WRS materials.');
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database transaction failed.');
+            }
+
+            $db->transCommit();
+
+            return $this->response->setJSON([
+                'status' => 'success',
+                'msg' => 'WRS saved successfully.'
             ]);
 
-            $wrs_id = $this->wrsModel->getInsertID();     
-            
-            $materials = $this->getValueByName($data, 'materials');
-            $this->storeMaterials($origin_project_id, $wrs_id, $date_needed, 'WRS', $materials );
+        } catch (\Throwable $e) {
+            $db->transRollback();
 
-            return $this->response->setJSON(['status' => 'success']);
+            log_message('error', 'WRS store failed: ' . $e->getMessage());
+
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => $e->getMessage()
+            ]);
         }
-    }    
-
-    public function storeMaterials($project_id, $wrs_id, $date, $reference, $rows, $update=false)
-    {        
-        $toInsert = [];
-        $toUpdate = [];
-
-        if (!empty($rows)){
-            foreach ($rows as $row) {
-                //Make entry to the Stock Card
-                $stockcard = $this->stockcardModel->where(['project_id'=>$project_id,'item_id'=>$row->item_id])->findAll();
-
-                // disp($stockcard);
-                $wrs = $this->wrsModel->find($wrs_id);
-                $wrs_no = $wrs['wrs_no'];
-
-                $qty= -1 * ((float) $row->qty_issued);
-                
-                $qty_available = getAvailableItemStock_2($stockcard, $wrs_id, $row->qty_requested) ?? 0;
-                
-                log_message('debug', 'Quantity Available: ' . $qty_available);
-
-                if (!empty($stockcard)){    
-                    if (!$update){           
-                        $res = $this->stockcarddetailModel->save([
-                            'stock_card_id' => $stockcard[0]['id'],
-                            'movement_type' => "OUT",
-                            'ref_no'        => $wrs_no,
-                            'quantity'      => $qty,
-                            // 'quantity'      => -1 * $qty_available,
-                            'unit_price'    => 0,
-                            'supplier_id'   => null,                        
-                            'reference'     => $reference,
-                            'remarks'       => $row->remarks,
-                            'date'          => $date,
-                            'issued_to'     => $wrs['approved_by'],
-                           
-                        ]);
-
-                        log_message('debug', 'save');
-                        $stockcard_detail_id = $this->stockcarddetailModel->getInsertID();                       
-                    }else{
-                        //Get stockcard_detail_id by wrsdetail.stockcard_detail_id fields
-                        $stockcard_detail = $this->wrsdetailModel->where(['wrs_id'=>$wrs_id, 'item_id'=>$row->item_id])->findAll();
-                        
-                        //If new row is added during update, save to stockcard_detail table first and retreive the id
-                        if (empty($stockcard_detail)){                           
-                            $res = $this->stockcarddetailModel->save([
-                                'stock_card_id' => $stockcard[0]['id'],
-                                'movement_type' => "OUT",
-                                'ref_no'        => $wrs_no,
-                                'quantity'      => $qty,
-                                // 'quantity'      => -1 * $qty_available,
-                                
-                                'unit_price'    => 0,
-                                'supplier_id'   => null,                        
-                                'reference'     => $reference,
-                                'remarks'       => $row->remarks, 
-                                'date'          => $date,
-                                'issued_to'     => $wrs['approved_by'],
-                               
-                            ]);
-                            log_message('debug', 'save 2');
-                            
-                            $stockcard_detail_id = $this->stockcarddetailModel->getInsertID();  
-                        }else{
-                            $stockcard_detail_id = $stockcard_detail[0]['stockcard_detail_id'];
-
-                            $res = $this->stockcarddetailModel->update($stockcard_detail_id,[
-                                'stock_card_id' => $stockcard[0]['id'],
-                                'movement_type' => "OUT",
-                                'ref_no'        => $wrs_no,
-                                'quantity'      => $qty,
-                                // 'quantity'      => -1 * $qty_available,
-                                'unit_price'    => 0,
-                                'supplier_id'   => null,                        
-                                'reference'     => $reference,
-                                'remarks'       => $row->remarks,
-                                'date'          => $date,
-                                'issued_to'     => $wrs['approved_by'],
-                               
-                            ]);
-
-                            log_message('debug', 'update-'.$qty);
-                        }
-
-                        
-                    }                 
-                }
-
-                //Save to wrsdetail table
-                $data = [
-                    'wrs_id'                    => $wrs_id,
-                    'item_id'                   => $row->item_id,
-                    'qty_requested'             => $row->qty_requested,
-                    'qty_released'              => $row->qty_issued,
-                    // 'qty_released'              => $qty_available,
-
-                    'remarks'                   => $row->remarks,
-                    'stockcard_detail_id'       => @$stockcard_detail_id
-                   
-                ];
+    }
 
 
-                if (empty($row->id) || $row->id === '—') {
-                    $toInsert[] = $data;
-                } else {
-                    $data['id'] = $row->id;
-                    $toUpdate[] = $data;
+    public function storeMaterials($project_id, $wrs_id, $date, $reference, $rows, $update = false)
+    {
+        $db = \Config\Database::connect();
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            throw new \RuntimeException('Invalid tenant context.');
+        }
+
+        $db->transBegin();
+
+        try {
+            // Validate WRS header.
+            $wrs = $this->wrsModel
+                ->where('id', $wrs_id)
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if (!$wrs) {
+                throw new \RuntimeException('WRS record not found.');
+            }
+
+            $originProjectId = (int) $wrs['origin_project_id'];
+            $destinationProjectId = (int) $wrs['destination_project_id'];
+
+            // if (!$originProject || !$destinationProject) {
+            //     throw new \Exception('Invalid origin or destination project.');
+            // }
+
+            // Validate both projects.
+            foreach ([$originProjectId, $destinationProjectId] as $projectId) {
+                $project = $this->projectModel
+                    ->where('id', $projectId)
+                    ->where('tenant_id', $tenantId)
+                    ->first();
+
+                if (!$project) {
+                    throw new \RuntimeException('Project does not belong to the active tenant.');
                 }
             }
 
-            if (!empty($toInsert)) $this->wrsdetailModel->insertBatch($toInsert);
-            if (!empty($toUpdate)) $this->wrsdetailModel->updateBatch($toUpdate, 'id');
-        }
+            // For updates, remove the previous transfer before rebuilding it.
+            if ($update) {
+                $oldDetails = $this->wrsdetailModel
+                    ->where('wrs_id', $wrs_id)
+                    ->where('tenant_id', $tenantId)
+                    ->findAll();
 
-        return $this->response->setJSON(['status' => 'success']);
+                foreach ($oldDetails as $oldDetail) {
+                    $destinationMovementId = (int) ($oldDetail['destination_stockcard_detail_id'] ?? 0);
+
+                    if ($destinationMovementId > 0) {
+                        $destinationMovement = $this->stockcarddetailModel
+                            ->where('id', $destinationMovementId)
+                            ->where('tenant_id', $tenantId)
+                            ->first();
+
+                        if ($destinationMovement) {
+                            // Do not reverse destination stock already consumed.
+                            if ((float) $destinationMovement['qty_withdrawn'] > 0) {
+                                throw new \RuntimeException(
+                                    'Cannot edit this WRS. Destination stock has already been withdrawn.'
+                                );
+                            }
+
+                            $laterAllocations = $this->rirdispenseFifoModel
+                                ->where('stockcard_detail_id', $destinationMovementId)
+                                ->where('tenant_id', $tenantId)
+                                ->where('wrs_id !=', $wrs_id)
+                                ->where('qty_released >', 0)
+                                ->countAllResults();
+
+                            if ($laterAllocations > 0) {
+                                throw new \RuntimeException(
+                                    'Cannot edit this WRS. Destination stock has already been transferred.'
+                                );
+                            }
+
+                            $manualUsage = $db->table('manual_detail')
+                                ->where('stockcard_detail_id', $destinationMovementId)
+                                ->countAllResults();
+
+                            if ($manualUsage > 0) {
+                                throw new \RuntimeException(
+                                    'Cannot edit this WRS. Destination stock has already been used in a manual transaction.'
+                                );
+                            }
+                        }
+                    }
+                }
+
+                // Remove FIFO allocations created by this WRS.
+                $this->rirdispenseFifoModel
+                    ->where('wrs_id', $wrs_id)
+                    ->where('tenant_id', $tenantId)
+                    ->delete();
+
+                // Remove old stockcard movements.
+                foreach ($oldDetails as $oldDetail) {
+                    foreach ([
+                        $oldDetail['stockcard_detail_id'],
+                        $oldDetail['destination_stockcard_detail_id']
+                    ] as $movementId) {
+                        if (!empty($movementId)) {
+                            $this->stockcarddetailModel
+                                ->where('id', $movementId)
+                                ->where('tenant_id', $tenantId)
+                                ->delete();
+                        }
+                    }
+                }
+
+                // Remove old WRS details.
+                $this->wrsdetailModel
+                    ->where('wrs_id', $wrs_id)
+                    ->where('tenant_id', $tenantId)
+                    ->delete();
+            }
+
+            if (!empty($rows)) {
+                foreach ($rows as $row) {
+                    $itemId = (int) ($row->item_id ?? 0);
+                    $qtyRequested = (float) ($row->qty_requested ?? 0);
+                    $qtyIssued = (float) ($row->qty_issued ?? 0);
+
+                    if ($itemId <= 0 || $qtyIssued <= 0 || $qtyRequested < 0) {
+                        throw new \RuntimeException('Invalid WRS item or quantity.');
+                    }
+
+                    // Validate item and retrieve its standard price.
+                    $item = $this->itemModel
+                        ->where('id', $itemId)
+                        ->where('tenant_id', $tenantId)
+                        ->first();
+
+                    if (!$item) {
+                        throw new \RuntimeException('Item does not belong to the active tenant.');
+                    }
+
+                    // Find origin stockcard.
+                    $originStockcard = $this->stockcardModel
+                        ->where('project_id', $originProjectId)
+                        ->where('item_id', $itemId)
+                        ->where('tenant_id', $tenantId)
+                        ->first();
+
+                    if (!$originStockcard) {
+                        throw new \RuntimeException(
+                            'Origin stockcard not found for item: ' . $item['name']
+                        );
+                    }
+
+                    // Allocate actual issued quantity using FIFO.
+                    $fifoResult = getAvailableItemStock_2(
+                        [$originStockcard],
+                        $wrs_id,
+                        $qtyIssued,
+                        $tenantId
+                    );
+
+                    log_message('debug', 'WRS FIFO CHECK: ' . json_encode([
+                        'wrs_id' => $wrs_id,
+                        'tenant_id' => $tenantId,
+                        'origin_project_id' => $originProjectId,
+                        'item_id' => $itemId,
+                        'qty_issued' => $qtyIssued,
+                        'stockcard' => $originStockcard
+                    ]));
+
+                    if ($fifoResult === false) {
+                        throw new \RuntimeException(
+                            'Insufficient available stock for item: ' . $item['name']
+                        );
+                    }
+
+                    // Create origin OUT movement.
+                    $originMovementData = [
+                        'stock_card_id' => $originStockcard['id'],
+                        'movement_type' => 'OUT',
+                        'ref_no' => $wrs['wrs_no'],
+                        'quantity' => -$qtyIssued,
+                        'unit_price' => 0,
+                        'supplier_id' => null,
+                        'reference' => 'WRS',
+                        'remarks' => $row->remarks ?? null,
+                        'date' => $date,
+                        'issued_to' => $wrs['approved_by'],
+                        'tenant_id' => $tenantId
+                    ];
+
+                    if (!$this->stockcarddetailModel->insert($originMovementData)) {
+                        throw new \RuntimeException('Failed to save origin OUT movement.');
+                    }
+
+                    $originMovementId = $this->stockcarddetailModel->getInsertID();
+
+                   
+                    
+                    $destinationMovementId = null;
+
+                    // Only create destination IN movement when projects differ.
+                    if ($originProjectId !== $destinationProjectId) {
+
+                        // Find or create destination stockcard.
+                        $destinationStockcard = $this->stockcardModel
+                            ->where('project_id', $destinationProjectId)
+                            ->where('item_id', $itemId)
+                            ->where('tenant_id', $tenantId)
+                            ->first();
+
+                        if (!$destinationStockcard) {
+                            if (!$this->stockcardModel->insert([
+                                'project_id' => $destinationProjectId,
+                                'item_id' => $itemId,
+                                'tenant_id' => $tenantId
+                            ])) {
+                                throw new \RuntimeException(
+                                    'Failed to create destination stockcard.'
+                                );
+                            }
+
+                            $destinationStockcardId = $this->stockcardModel->getInsertID();
+                        } else {
+                            $destinationStockcardId = $destinationStockcard['id'];
+                        }
+
+                        // Create destination IN movement.
+                        $destinationMovementData = [
+                            'stock_card_id' => $destinationStockcardId,
+                            'movement_type' => 'IN',
+                            'ref_no' => $wrs['wrs_no'],
+                            'quantity' => $qtyIssued,
+                            'unit_price' => (float) $item['unit_price'],
+                            'supplier_id' => null,
+                            'reference' => 'WRS',
+                            'remarks' => $row->remarks ?? null,
+                            'date' => $date,
+                            'issued_to' => $wrs['approved_by'],
+                            'tenant_id' => $tenantId
+                        ];
+
+                        if (!$this->stockcarddetailModel->insert($destinationMovementData)) {
+                            throw new \RuntimeException(
+                                'Failed to save destination IN movement.'
+                            );
+                        }
+
+                        $destinationMovementId = $this->stockcarddetailModel->getInsertID();
+                    }
+
+
+                    // Save WRS detail and both movement references.
+                    if (!$this->wrsdetailModel->insert([
+                        'wrs_id' => $wrs_id,
+                        'item_id' => $itemId,
+                        'qty_requested' => $qtyRequested,
+                        'qty_released' => $qtyIssued,
+                        'remarks' => $row->remarks ?? null,
+                        'stockcard_detail_id' => $originMovementId,
+                        'destination_stockcard_detail_id' => $destinationMovementId,
+                        'tenant_id' => $tenantId
+                    ])) {
+                        throw new \RuntimeException('Failed to save WRS detail.');
+                    }
+                }
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database transaction failed.');
+            }
+
+            $db->transCommit();
+
+            return true;
+
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            log_message('error', 'WRS storeMaterials failed: ' . $e->getMessage());
+
+            throw $e;
+        }
     }
+
 
     
 
-    public function edit($id,$page,$search='',$project='')
+    
+    public function edit($id, $page, $search = '', $project = '')
     {
-        $data['title']                      = 'Edit WRS Slip';
-        $data['wrs']                         = $this->wrsModel->find($id);       
+        $data['title'] = 'Edit WRS Slip';
 
-        $data['wrs']['origin_project']      =  $this->projectModel->find( @$data['wrs']['origin_project_id']);   
-        $data['wrs']['destination_project'] =  $this->projectModel->find( @$data['wrs']['destination_project_id']); 
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
-        $data['wrs']['requested_by']         =  $this->userModel->find( @$data['wrs']['requested_by']);  
-        $data['wrs']['prepared_by']          =  $this->userModel->find( @$data['wrs']['prepared_by']);  
-        $data['wrs']['approved_by']          =  $this->userModel->find( @$data['wrs']['approved_by']); 
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('/wrs'))
+                ->with('error', 'Invalid tenant context.');
+        }
 
-        if ($data['wrs']['requested_by']) $data['wrs']['requested_by']['formatted_name'] = formatEmployeeName($data['wrs']['requested_by']);
-        if ($data['wrs']['prepared_by']) $data['wrs']['prepared_by']['formatted_name'] = formatEmployeeName($data['wrs']['prepared_by']);
-        if ($data['wrs']['approved_by']) $data['wrs']['approved_by']['formatted_name'] = formatEmployeeName($data['wrs']['approved_by']);
-        
+        $wrs = $this->wrsModel
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$wrs) {
+            return redirect()->to(base_url('/wrs'))
+                ->with('error', 'WRS record not found.');
+        }
+
+        $wrs['origin_project'] = $this->projectModel
+            ->where('id', $wrs['origin_project_id'])
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        $wrs['destination_project'] = $this->projectModel
+            ->where('id', $wrs['destination_project_id'])
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        foreach (['requested_by', 'prepared_by', 'approved_by'] as $field) {
+            $wrs[$field] = $this->userModel
+                ->where('id', $wrs[$field])
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if ($wrs[$field]) {
+                $wrs[$field]['formatted_name'] = formatEmployeeName($wrs[$field]);
+            }
+        }
+
+        $data['wrs'] = $wrs;
         $data['page'] = $page;
-        $data['page_name']                  = 'WRS';
+        $data['page_name'] = 'WRS';
         $data['search'] = $search;
         $data['project'] = $project;
+
         return view('wrs/edit', $data);
     }
-
-    public function view($id,$page,$search='',$project='')
+    
+    public function view($id, $page, $search = '', $project = '')
     {
-        $data['title']                      = 'View WRS Slip';
-        $data['wrs']                         = $this->wrsModel->find($id);       
+        $data['title'] = 'View WRS Slip';
 
-        $data['wrs']['origin_project']      =  $this->projectModel->find( @$data['wrs']['origin_project_id']);   
-        $data['wrs']['destination_project'] =  $this->projectModel->find( @$data['wrs']['destination_project_id']); 
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
-        $data['wrs']['requested_by']         =  $this->userModel->find( @$data['wrs']['requested_by']);  
-        $data['wrs']['prepared_by']          =  $this->userModel->find( @$data['wrs']['prepared_by']);  
-        $data['wrs']['approved_by']          =  $this->userModel->find( @$data['wrs']['approved_by']); 
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('/wrs'))
+                ->with('error', 'Invalid tenant context.');
+        }
 
-        if ($data['wrs']['requested_by']) $data['wrs']['requested_by']['formatted_name'] = formatEmployeeName($data['wrs']['requested_by']);
-        if ($data['wrs']['prepared_by']) $data['wrs']['prepared_by']['formatted_name'] = formatEmployeeName($data['wrs']['prepared_by']);
-        if ($data['wrs']['approved_by']) $data['wrs']['approved_by']['formatted_name'] = formatEmployeeName($data['wrs']['approved_by']);
-        
+        $wrs = $this->wrsModel
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$wrs) {
+            return redirect()->to(base_url('/wrs'))
+                ->with('error', 'WRS record not found.');
+        }
+
+        $wrs['origin_project'] = $this->projectModel
+            ->where('id', $wrs['origin_project_id'])
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        $wrs['destination_project'] = $this->projectModel
+            ->where('id', $wrs['destination_project_id'])
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        foreach (['requested_by', 'prepared_by', 'approved_by'] as $field) {
+            $wrs[$field] = $this->userModel
+                ->where('id', $wrs[$field])
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if ($wrs[$field]) {
+                $wrs[$field]['formatted_name'] = formatEmployeeName($wrs[$field]);
+            }
+        }
+
+        $data['wrs'] = $wrs;
         $data['page'] = $page;
-        $data['page_name']                  = 'WRS';
+        $data['page_name'] = 'WRS';
         $data['search'] = $search;
         $data['project'] = $project;
 
         return view('wrs/view', $data);
     }
 
+
     public function update($id)
     {
-        $data=  $this->request->getJSON(); 
-        
-        $date_needed = $this->getValueByName($data, 'date_needed');
-        $origin_project_id = $this->getValueByName($data, 'origin_project');
+        $db = \Config\Database::connect();
+        $data = $this->request->getJSON();
 
-        $res = $this->wrsModel->update($id, [
-            'document_no'               => $this->getValueByName($data, 'document_no'),  
-            'revision_no'               => $this->getValueByName($data, 'revision_no'),  
-            'wrs_no'                    => $this->getValueByName($data, 'wrs_no'),            
-            'effectivity_date'          => $this->getValueByName($data, 'effectivity_date'),  
-            'date_requested'            => $this->getValueByName($data, 'date_requested'),
-            'date_needed'               => $date_needed,
-            'origin_project_id'         => $origin_project_id,  
-            'destination_project_id'    => (int) $this->getValueByName($data, 'destination_project'),
-            'purpose'                   => $this->getValueByName($data, 'purpose'),
-            'requested_by'              => (int) $this->getValueByName($data, 'requested_by'),
-            'prepared_by'               => (int) $this->getValueByName($data, 'prepared_by'),
-            'approved_by'               => (int) $this->getValueByName($data, 'approved_by'),
-            'modified_by'                => (int) session()->get('user_id'),
-            'editable' => 0
-          
-        ]);
-
-        if ($res){            
-            $materials = $this->getValueByName($data, 'materials');
-            $this->storeMaterials($origin_project_id, $id, $date_needed, 'WRS', $materials, true );
+        if (!$data) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid request data.'
+            ]);
         }
-        
-        return $this->response->setJSON(['status' => 'success']);
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid tenant context.'
+            ]);
+        }
+
+        $wrs = $this->wrsModel
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$wrs) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'WRS record not found.'
+            ]);
+        }
+
+        $wrsNo = $this->getValueByName($data, 'wrs_no');
+        $originProjectId = (int) $this->getValueByName($data, 'origin_project');
+        $destinationProjectId = (int) $this->getValueByName($data, 'destination_project');
+
+        $exists = $this->wrsModel
+            ->where('wrs_no', $wrsNo)
+            ->where('origin_project_id', $originProjectId)
+            ->where('tenant_id', $tenantId)
+            ->where('id !=', $id)
+            ->countAllResults() > 0;
+
+        if ($exists) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'WRS no. is already in use! Please select a unique one.'
+            ]);
+        }
+
+        $requestedBy = (int) $this->getValueByName($data, 'requested_by');
+        $preparedBy = (int) $this->getValueByName($data, 'prepared_by');
+        $approvedBy = (int) $this->getValueByName($data, 'approved_by');
+
+        if (!$requestedBy || !$preparedBy || !$approvedBy) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Requested By, Prepared By and Approved By fields are mandatory!'
+            ]);
+        }
+
+        $dateNeeded = $this->getValueByName($data, 'date_needed');
+
+        $db->transBegin();
+
+        try {
+            $updateData = [
+                'document_no' => $this->getValueByName($data, 'document_no'),
+                'revision_no' => $this->getValueByName($data, 'revision_no'),
+                'wrs_no' => $wrsNo,
+                'effectivity_date' => $this->getValueByName($data, 'effectivity_date'),
+                'date_requested' => $this->getValueByName($data, 'date_requested'),
+                'date_needed' => $dateNeeded,
+                'origin_project_id' => $originProjectId,
+                'destination_project_id' => $destinationProjectId,
+                'purpose' => $this->getValueByName($data, 'purpose'),
+                'requested_by' => $requestedBy,
+                'prepared_by' => $preparedBy,
+                'approved_by' => $approvedBy,
+                'modified_by' => (int) session()->get('user_id'),
+                'editable' => 0
+            ];
+
+            $updated = $this->wrsModel
+                ->where('id', $id)
+                ->where('tenant_id', $tenantId)
+                ->set($updateData)
+                ->update();
+
+            if (!$updated) {
+                throw new \RuntimeException('Failed to update WRS header.');
+            }
+
+            $materials = $this->getValueByName($data, 'materials');
+
+            $result = $this->storeMaterials(
+                $originProjectId,
+                $id,
+                $dateNeeded,
+                'WRS',
+                $materials,
+                true
+            );
+
+            if ($result !== true) {
+                throw new \RuntimeException('Failed to update WRS materials.');
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database transaction failed.');
+            }
+
+            $db->transCommit();
+
+            return $this->response->setJSON([
+                'status' => 'success',
+                'msg' => 'WRS updated successfully.'
+            ]);
+
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            log_message('error', 'WRS update failed: ' . $e->getMessage());
+
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => $e->getMessage()
+            ]);
+        }
     }
 
-    public function delete($id,$page,$search='',$project='')
+    public function delete($id, $page, $search = '', $project = '')
     {
-        //Deduct to qty_delivered field under rsdetail first before deleting
-        $wrs = $this->wrsModel->find($id);        
-        $wrsdetail = $this->wrsdetailModel->where(['wrs_id'=>$id])->findAll();
-        
-        //Remove from stockcard_detail table first before deletion        
-        foreach ($wrsdetail as $key => $wd) {
-            $this->stockcarddetailModel->where(['id'=>$wd['stockcard_detail_id']])->delete();
-        
+        $db = \Config\Database::connect();
 
-            // //adjust rir_dispense_fifo table
-            // $this->rirdispenseFifoModel->where(['wrs_id'=>$id])->delete();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->back()->with('error', 'Invalid tenant context.');
         }
 
-        $this->wrsModel->delete($id);
-        $this->wrsdetailModel->where('wrs_id',$id)->delete();
-        
-        //adjust rir_dispense_fifo table
-        $this->rirdispenseFifoModel->where(['wrs_id'=>$id])->delete();
+        $db->transBegin();
 
-        return redirect()->to(base_url('/wrs/?page='.$page.'&search='.$search.'&project='.$project))->with('success', 'WRS slip deleted successfully');
-    }   
-    
-    
+        try {
+            // Validate WRS ownership.
+            $wrs = $this->wrsModel
+                ->where('id', $id)
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if (!$wrs) {
+                throw new \RuntimeException('WRS record not found.');
+            }
+
+            $details = $this->wrsdetailModel
+                ->where('wrs_id', $id)
+                ->where('tenant_id', $tenantId)
+                ->findAll();
+
+            // Check destination movements before deletion.
+            foreach ($details as $detail) {
+                $destinationMovementId = (int) (
+                    $detail['destination_stockcard_detail_id'] ?? 0
+                );
+
+                if ($destinationMovementId <= 0) {
+                    continue;
+                }
+
+                $destinationMovement = $this->stockcarddetailModel
+                    ->where('id', $destinationMovementId)
+                    ->where('tenant_id', $tenantId)
+                    ->first();
+
+                if (!$destinationMovement) {
+                    continue;
+                }
+
+                // Block deletion if destination stock was consumed.
+                if ((float) $destinationMovement['qty_withdrawn'] > 0) {
+                    throw new \RuntimeException(
+                        'Cannot delete this WRS. Destination stock has already been withdrawn.'
+                    );
+                }
+
+                // Block deletion if another WRS used this receipt.
+                $downstreamAllocations = $this->rirdispenseFifoModel
+                    ->where('stockcard_detail_id', $destinationMovementId)
+                    ->where('tenant_id', $tenantId)
+                    ->where('wrs_id !=', $id)
+                    ->where('qty_released >', 0)
+                    ->countAllResults();
+
+                if ($downstreamAllocations > 0) {
+                    throw new \RuntimeException(
+                        'Cannot delete this WRS. Destination stock has already been transferred.'
+                    );
+                }
+
+                // Block deletion if used by a manual transaction.
+                $manualUsage = $db->table('manual_detail')
+                    ->where('stockcard_detail_id', $destinationMovementId)
+                    ->countAllResults();
+
+                if ($manualUsage > 0) {
+                    throw new \RuntimeException(
+                        'Cannot delete this WRS. Destination stock is referenced by a manual transaction.'
+                    );
+                }
+            }
+
+            // Remove FIFO allocations created by this WRS.
+            $fifoDeleted = $this->rirdispenseFifoModel
+                ->where('wrs_id', $id)
+                ->where('tenant_id', $tenantId)
+                ->delete();
+
+            if ($fifoDeleted === false) {
+                throw new \RuntimeException('Failed to remove FIFO allocations.');
+            }
+
+            // Remove both origin OUT and destination IN movements.
+            foreach ($details as $detail) {
+                $movementIds = [
+                    $detail['stockcard_detail_id'] ?? null,
+                    $detail['destination_stockcard_detail_id'] ?? null
+                ];
+
+                foreach ($movementIds as $movementId) {
+                    if (empty($movementId)) {
+                        continue;
+                    }
+
+                    $deleted = $this->stockcarddetailModel
+                        ->where('id', $movementId)
+                        ->where('tenant_id', $tenantId)
+                        ->delete();
+
+                    if ($deleted === false) {
+                        throw new \RuntimeException(
+                            'Failed to remove a stockcard movement.'
+                        );
+                    }
+                }
+            }
+
+            // Remove WRS details.
+            $detailsDeleted = $db->table('wrs_detail')
+                ->where('wrs_id', $id)
+                ->where('tenant_id', $tenantId)
+                ->delete();
+
+            if ($detailsDeleted === false) {
+                throw new \RuntimeException('Failed to remove WRS details.');
+            }
+
+            // Remove WRS header.
+            $headerDeleted = $db->table('wrs')
+                ->where('id', $id)
+                ->where('tenant_id', $tenantId)
+                ->delete();
+
+            if ($headerDeleted === false) {
+                throw new \RuntimeException('Failed to remove WRS header.');
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Database transaction failed.');
+            }
+
+            $db->transCommit();
+
+            return redirect()->to(
+                base_url('/wrs/?page=' . $page . '&search=' . $search . '&project=' . $project)
+            )->with('success', 'WRS slip deleted successfully.');
+
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            log_message('error', 'WRS delete failed: ' . $e->getMessage());
+
+            return redirect()->to(
+                base_url('/wrs/?page=' . $page . '&search=' . $search . '&project=' . $project)
+            )->with('error', $e->getMessage());
+        }
+    }
 
     public function fetchItems()
     {
-        $model = new ItemModel();
-        $data = $model->select('id, name as text')->orderBy('name', 'ASC')->findAll(); // for Select2 format
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON(['results' => []]);
+        }
+
+        $data = $this->itemModel
+            ->select('id, name as text')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON(['results' => $data]);
     }
 
+
+    
     public function delete_selected()
-    {        
-        $ids = $this->request->getJSON(true);
+    {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Bulk deletion is temporarily disabled. Please delete the WRS slip individually.'
+        ]);
+    }
+    
 
-        if (!empty($ids)) {
-            $this->wrsdetailModel->whereIn('id', $ids)->delete();
-            return $this->response->setJSON(['status' => 'success']);
-        }
-
-        return $this->response->setJSON(['status' => 'no_selection']);
-    }   
-
+    
     public function getRS()
     {
         $search = $this->request->getVar('search');
-        $rsModel = new rsModel();
 
-        if ($search) {
-            $data = $rsModel           
-            ->like('rs_no', $search)
-            ->findAll();
-        } else {
-            $data = $rsModel         
-            ->orderBy('rs_no', 'ASC')
-            ->findAll();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([]);
         }
 
-        // Return JSON
+        $rsModel = new RsModel();
+
+        $builder = $rsModel
+            ->where('tenant_id', $tenantId);
+
+        if (!empty($search)) {
+            $builder->like('rs_no', $search);
+        }
+
+        $data = $builder
+            ->orderBy('rs_no', 'ASC')
+            ->findAll();
+
         return $this->response->setJSON($data);
     }
+
+
+
 }

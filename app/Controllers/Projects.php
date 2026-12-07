@@ -58,119 +58,8 @@ class Projects extends Controller
         $this->rirdispenseFifoModel = new rirdispenseFifoModel();
         $this->misccostModel = new MiscCostModel(); 
         $this->misccostdetailModel = new MiscCostDetailModel(); 
-    }
-
-    // public function index()
-    // {
-    //     $data['title'] = 'Projects List';       
-
-    //     // Load Project Model
-    //     $model = new ProjectModel();
-
-    //     // Default search term is empty
-    //     $searchTerm = $this->request->getGet('search') ?? '';       
-
-    //     $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
-    //     $tenantId = (int) session()->get('tenant_id');
-
-    //     $model = $this->projectModel;        
-
-    //     if (!$isSuperAdmin) {
-    //         $model->where('tenant_id', $tenantId);
-    //     }
-
-    //     $projects = $model->search($searchTerm)->paginate(10);
-
-    //     $data['projects'] = $projects;
-    //     $data['pager'] = $model->pager;
-        
-
-    //     foreach ($data['projects'] as $key => $value) 
-    //     {           
-
-    //         $project_materials = $this->projectmaterialModel->where(['project_id'=>$value['id']])->findAll();
-            
-    //         $est_proj_mat = 0;
-    //         foreach ($project_materials as $key2 => $value2) {
-    //             $est_proj_mat += @$value2['qty']*@$value2['unit_price'];
-    //         }
-    //         $data['projects'][$key]['est_proj_mat']=$est_proj_mat;
-
-    //         $labor =  $this->laborpakyawanModel->where(['project_id'=>$value['id']])
-    //             ->orderBy('date','DESC') 
-    //             ->findAll();
-
-               
-    //         $labor_paid=0;    
-    //         foreach ($labor as $key5 => $value5) {
-    //             $labor_paid += $value5['grand_total'];           
-    //         }
-
-    //         $data['projects'][$key]['labor_paid']=$labor_paid;
-
-    //         $mat_spent=0;
-    //         $wrs = $this->wrsModel->where(['origin_project_id'=>$value['id']])->findAll();
-            
-    //         foreach ($wrs as $key4 => $value4) {              
-
-    //             $wrs_detail = $this->wrsdetailModel->where(['wrs_id'=>$value4['id']])->findAll();
-    //             foreach ($wrs_detail as $key3 => $value3) {
-    //                 // $data['project']['cost']['materials'][$i]['item'] = $this->itemModel->find($value3['item_id']);
-    //                 // $data['project']['cost']['materials'][$i]['qty'] = $value3['qty_released'];
-
-    //                 $stockcard = $this->stockcardModel->where(['project_id'=>$value['id'], 'item_id'=>$value3['item_id']])->findAll();
-                    
-    //                 //get all received item under this project to find exact price
-    //                 $stockcard_detail = $this->stockcarddetailModel
-    //                     ->where(['stock_card_id'=>@$stockcard[0]['id'],'reference'=>'RIR'])                    
-    //                     ->findAll();
-
-    //                     // disp($stockcard_detail);
-
-    //                 $mat_spent+= (@$value3['qty_released']*@$stockcard_detail[0]['unit_price']);
-
-    //             }
-    //         }
-
-
-    //         //Fetch miscellaneous cost
-    //         $misc_cost_total=0;
-    //         $misc_cost = $this->misccostModel->where(['project_id'=>$value['id']])->findAll();         
-    //         foreach ($misc_cost as $key7 => $value7) {
-    //             $misc_cost_total+=$value7['grand_total'];
-    //         }
-    //         $data['projects'][$key]['misc_cost_total']=$misc_cost_total;
-
-
-    //         if ($est_proj_mat>0){
-    //             $data['projects'][$key]['est_proj_mat'] = (($mat_spent+$labor_paid+$misc_cost_total)/$est_proj_mat)*100;
-    //         }else{
-    //             $data['projects'][$key]['est_proj_mat'] = 0;
-    //         }
-
-
-
-
-            
-    //     }
-        
-        
-       
-
-    //     // Pass pager
-    //     $data['pager'] = $model->pager;
-
-    //     $data['page_name'] = 'Project';
-
-    //     $page = $this->request->getGet('page') ?? 1;
-    //     $data['page'] = $page;
-    //     // $data['warehouse_id'] = session()->get('warehouse_logged_in');
-    //     // Return the view with the data
-    //     return view('projects/index', $data);
-    // }
-
+    }    
     
-
     public function index()
     {
         $data['title'] = 'Projects List';
@@ -238,46 +127,40 @@ class Projects extends Controller
             }
 
             // ----------------------------------
-            // WRS / MATERIALS SPENT
+            // WRS / MATERIALS SPENT - FIFO COST
             // ----------------------------------
             $matSpent = 0;
 
             $wrs = $this->wrsModel
                 ->where('tenant_id', $tenantId)
                 ->where('origin_project_id', $projectId)
+                ->where('destination_project_id', $projectId)
                 ->findAll();
 
             foreach ($wrs as $wrsRow) {
 
-                $wrsDetails = $this->wrsdetailModel
+                // Fetch FIFO allocations for this WRS
+                $fifoAllocations = $this->rirdispenseFifoModel
                     ->where('tenant_id', $tenantId)
                     ->where('wrs_id', $wrsRow['id'])
                     ->findAll();
 
-                foreach ($wrsDetails as $wrsDetail) {
+                foreach ($fifoAllocations as $fifoRow) {
 
-                    $stockcard = $this->stockcardModel
+                    // Fetch original receipt movement
+                    $stockcardDetail = $this->stockcarddetailModel
                         ->where('tenant_id', $tenantId)
-                        ->where('project_id', $projectId)
-                        ->where('item_id', $wrsDetail['item_id'])
-                        ->findAll();
+                        ->find($fifoRow['stockcard_detail_id']);
 
-                    if (empty($stockcard)) {
+                    if (!$stockcardDetail) {
                         continue;
                     }
 
-                    // Get received item price from RIR
-                    $stockcardDetail = $this->stockcarddetailModel
-                        ->where('tenant_id', $tenantId)
-                        ->where('stock_card_id', $stockcard[0]['id'])
-                        ->where('reference', 'RIR')
-                        ->findAll();
+                    $qty = (float) $fifoRow['qty_released'];
+                    $unitPrice = (float) $stockcardDetail['unit_price'];
 
-                    if (!empty($stockcardDetail)) {
-                        $matSpent +=
-                            ($wrsDetail['qty_released'] ?? 0) *
-                            ($stockcardDetail[0]['unit_price'] ?? 0);
-                    }
+                    // Accumulate actual FIFO consumption cost
+                    $matSpent += $qty * $unitPrice;
                 }
             }
 
@@ -302,8 +185,22 @@ class Projects extends Controller
             $data['projects'][$key]['misc_cost_total'] = $miscCostTotal;
 
             if ($estProjMat > 0) {
-                $data['projects'][$key]['est_proj_mat'] =
-                    (($matSpent + $laborPaid + $miscCostTotal) / $estProjMat) * 100;
+                // $data['projects'][$key]['est_proj_mat'] =
+                //     (($matSpent + $laborPaid + $miscCostTotal) / $estProjMat) * 100;
+                
+                
+                // ----------------------------------
+                // PROJECT MATERIAL COST PERCENTAGE
+                // ----------------------------------
+                $data['projects'][$key]['labor_paid'] = $laborPaid;
+                $data['projects'][$key]['misc_cost_total'] = $miscCostTotal;
+
+                if ($estProjMat > 0) {
+                    $data['projects'][$key]['est_proj_mat'] =
+                        ($matSpent / $estProjMat) * 100;
+                } else {
+                    $data['projects'][$key]['est_proj_mat'] = 0;
+                }
             } else {
                 $data['projects'][$key]['est_proj_mat'] = 0;
             }
@@ -700,145 +597,7 @@ class Projects extends Controller
         return $this->response->setJSON([
             'status' => 'success'
         ]);
-    }
-
-    // public function edit($id) 
-    // {
-    //     $data['title'] = 'Edit Project';
-    //     // $data['project'] = $this->projectModel->find($id);
-    //     $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
-    //     $tenantId = (int) session()->get('tenant_id');
-
-    //     if ($isSuperAdmin) {
-    //         $project = $this->projectModel->find($id);
-    //     } else {
-    //         $project = $this->projectModel
-    //             ->where('tenant_id', $tenantId)
-    //             ->find($id);
-    //     }
-
-    //     if (!$project) {
-    //         throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
-    //             'Project not found.'
-    //         );
-    //     }
-
-    //     $data['project'] = $project;
-
-
-
-    //     // $data['project']['client'] =  $this->clientModel->find($data['project']['client_id']);
-    //     // $data['project']['contractor'] =  $this->contractorModel->find($data['project']['contractor_id']);
-    //     $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
-
-    //     $tenantId = $isSuperAdmin
-    //         ? (int) session()->get('active_tenant_id')
-    //         : (int) session()->get('tenant_id');
-
-    //     $data['project']['client'] = null;
-    //     $data['project']['contractor'] = null;
-
-    //     if ($tenantId > 0) {
-    //         $data['project']['client'] = $this->clientModel
-    //             ->where('tenant_id', $tenantId)
-    //             ->find($data['project']['client_id']);
-
-    //         $data['project']['contractor'] = $this->contractorModel
-    //             ->where('tenant_id', $tenantId)
-    //             ->find($data['project']['contractor_id']);
-    //     }
-        
-    //     $data['project']['materials'] =  $this->projectmaterialModel->search2($data['project']['id']);
-        
-
-    //     //Fetch accumulated project labor
-    //     $data['project']['cost']['labor'] =  $this->laborpakyawanModel->where(['project_id'=>$id])
-    //     ->orderBy('date','DESC') 
-    //     ->findAll();
-        
-    //     foreach ($data['project']['cost']['labor'] as $key => $value) {
-    //         $data['project']['cost']['labor'][$key]['pakyawan_leader'] = $this->userModel->find($value['pakyawan_leader_id']);           
-    //     }
-
-    //     //Fetch accumulated project materials
-    //     $wrs = $this->wrsModel->where(['destination_project_id'=>$id])
-    //     ->orderBy('date_requested','DESC') 
-    //     ->findAll();
-
-    //     // dd($wrs);
-    //     if (!empty($wrs)){
-       
-    //         foreach ($wrs as $key => $value) {        
-    //             $wrs_detail = $this->wrsdetailModel->where(['wrs_id'=>$value['id']])->findAll();
-    //             // continue;
-
-
-    //             foreach ($wrs_detail as $key2 => $value2) {                
-
-    //                 $stockcard = $this->stockcardModel->where(['project_id'=>$id, 'item_id'=>$value2['item_id']])->findAll();
-    //                 //take care of the variance in price
-    //                 foreach ($stockcard as $key3 => $value3) {
-    //                     $stockcard_detail = $this->stockcarddetailModel
-    //                         ->where(['stock_card_id'=>$stockcard[$key3]['id'],'movement_type'=>'IN'])                    
-    //                         ->findAll();
-
-    //                     $pricing=[];
-    //                     foreach ($stockcard_detail as $key4 => $value4) {
-    //                         $breakdown = $this->rirdispenseFifoModel
-    //                             ->where(['stockcard_detail_id'=>$value4['id'], 'wrs_id'=>$value['id']])
-    //                             ->findAll();
-
-    //                         foreach ($breakdown as $key5 => $value5) {
-    //                             $unit_price = $value4['unit_price'];
-    //                             $qty = $value5['qty_released'];
-
-    //                             if ($qty && $unit_price){
-    //                                 $pricing[] = [
-    //                                     'qty'           => $qty,
-    //                                     'unit_price'    => $unit_price,
-    //                                     'total'         => $qty*$unit_price
-    //                                 ];
-    //                             }
-    //                         }
-    //                     }
-                        
-    //                     $price=$pricing;
-    //                     $amount=0;
-                                        
-    //                     // if ($price){
-    //                         $data['project']['cost']['materials']['items'][]= [
-    //                             'date'      => $value['date_requested'],
-    //                             'wrs_no'    => $value['wrs_no'],
-    //                             'item'      => $this->itemModel->find($value2['item_id']),
-    //                             'qty'       => $value2['qty_released'],
-    //                             'price'     => $price,
-    //                             'amount'    => $amount
-    //                         ];
-    //                     // }
-    //                 }
-    //             }
-
-                
-    //         }
-    //     }
-
-    //     // dd($wrs);
-
-    //     //Fetch miscellaneous cost
-    //     $data['project']['cost']['misc_cost'] = $this->misccostModel->where(['project_id'=>$id])->findAll();         
-    //     foreach ($data['project']['cost']['misc_cost'] as $key7 => $value7) {
-    //         $misccost_detail = $this->misccostdetailModel->where(['misc_cost_id'=>$value7['id']])->findAll();
-    //         $data['project']['cost']['misc_cost'][$key7]['detail'] = $misccost_detail;
-    //     }
-
-    //     // dd($data);
-
-    //     $data['page_name'] = 'Project';
-        
-        
-    //     return view('projects/edit', $data);
-    // }
-
+    }    
 
     public function edit($id)
     {
@@ -926,9 +685,12 @@ class Projects extends Controller
         // ----------------------------------
         $wrs = $this->wrsModel
             ->where('tenant_id', $tenantId)
+            ->where('origin_project_id', $id)
             ->where('destination_project_id', $id)
             ->orderBy('date_requested', 'DESC')
             ->findAll();
+
+        
 
         foreach ($wrs as $wrsRow) {
 
@@ -938,66 +700,70 @@ class Projects extends Controller
                 ->where('wrs_id', $wrsRow['id'])
                 ->findAll();
 
+            // Fetch all FIFO allocations for this WRS
+            $breakdown = $this->rirdispenseFifoModel
+                ->where('tenant_id', $tenantId)
+                ->where('wrs_id', $wrsRow['id'])
+                ->findAll();
+
+            // Group FIFO pricing by item
+            $pricingByItem = [];
+
+            foreach ($breakdown as $fifoRow) {
+
+                // Fetch original receipt movement
+                $stockcardDetail = $this->stockcarddetailModel
+                    ->where('tenant_id', $tenantId)
+                    ->find($fifoRow['stockcard_detail_id']);
+
+                if (!$stockcardDetail) {
+                    continue;
+                }
+
+                // Identify the item belonging to this receipt
+                $stockcard = $this->stockcardModel
+                    ->where('tenant_id', $tenantId)
+                    ->find($stockcardDetail['stock_card_id']);
+
+                if (!$stockcard) {
+                    continue;
+                }
+
+                $itemId = (int) $stockcard['item_id'];
+
+                $unitPrice = (float) $stockcardDetail['unit_price'];
+                $qty = (float) $fifoRow['qty_released'];
+
+                $pricingByItem[$itemId][] = [
+                    'qty'        => $qty,
+                    'unit_price' => $unitPrice,
+                    'total'      => $qty * $unitPrice
+                ];
+            }
+
             foreach ($wrsDetails as $wrsDetail) {
 
-                // Fetch stock cards belonging to this tenant and project
-                $stockcards = $this->stockcardModel
+                $itemId = (int) $wrsDetail['item_id'];
+
+                // Fetch item belonging to the same tenant
+                $item = $this->itemModel
                     ->where('tenant_id', $tenantId)
-                    ->where('project_id', $id)
-                    ->where('item_id', $wrsDetail['item_id'])
-                    ->findAll();
+                    ->find($itemId);
 
-                foreach ($stockcards as $stockcard) {
+                $pricing = $pricingByItem[$itemId] ?? [];
+                $amount = array_sum(array_column($pricing, 'total'));
 
-                    // Fetch stock card movements
-                    $stockcardDetails = $this->stockcarddetailModel
-                        ->where('tenant_id', $tenantId)
-                        ->where('stock_card_id', $stockcard['id'])
-                        ->where('movement_type', 'IN')
-                        ->findAll();
-
-                    $pricing = [];
-
-                    foreach ($stockcardDetails as $stockcardDetail) {
-
-                        // Fetch FIFO breakdown belonging to this tenant
-                        $breakdown = $this->rirdispenseFifoModel
-                            ->where('tenant_id', $tenantId)
-                            ->where('stockcard_detail_id', $stockcardDetail['id'])
-                            ->where('wrs_id', $wrsRow['id'])
-                            ->findAll();
-
-                        foreach ($breakdown as $fifoRow) {
-
-                            $unitPrice = $stockcardDetail['unit_price'];
-                            $qty = $fifoRow['qty_released'];
-
-                            if ($qty && $unitPrice) {
-                                $pricing[] = [
-                                    'qty'        => $qty,
-                                    'unit_price' => $unitPrice,
-                                    'total'      => $qty * $unitPrice
-                                ];
-                            }
-                        }
-                    }
-
-                    // Fetch item belonging to the same tenant
-                    $item = $this->itemModel
-                        ->where('tenant_id', $tenantId)
-                        ->find($wrsDetail['item_id']);
-
-                    $data['project']['cost']['materials']['items'][] = [
-                        'date'     => $wrsRow['date_requested'],
-                        'wrs_no'   => $wrsRow['wrs_no'],
-                        'item'     => $item,
-                        'qty'      => $wrsDetail['qty_released'],
-                        'price'    => $pricing,
-                        'amount'   => 0
-                    ];
-                }
+                $data['project']['cost']['materials']['items'][] = [
+                    'date'   => $wrsRow['date_requested'],
+                    'wrs_no' => $wrsRow['wrs_no'],
+                    'item'   => $item,
+                    'qty'    => $wrsDetail['qty_released'],
+                    'price'  => $pricing,
+                    'amount' => $amount
+                ];
             }
         }
+
 
         // ----------------------------------
         // MISCELLANEOUS COST
@@ -1118,12 +884,7 @@ class Projects extends Controller
         );
     }
 
-    // public function delete($id)
-    // {
-    //     $this->projectModel->delete($id);
-    //     $this->projectmaterialModel->where(['project_id'=>$id])->delete();
-    //     return redirect()->to(base_url('/projects'))->with('success', 'Project deleted successfully');
-    // }   
+     
 
 
     public function delete($id)
@@ -1688,22 +1449,6 @@ class Projects extends Controller
             'deleted' => $db->affectedRows()
         ]);
     }
-
-
-    // public function getProjects()
-    // {
-    //     $search = $this->request->getVar('search');
-    //     $projectModel = new projectModel();
-
-    //     if ($search) {
-    //         $data = $projectModel->like('code', $search)->orderBy('code', 'ASC')->findAll();
-    //     } else {
-    //         $data = $projectModel->orderBy('code', 'ASC')->findAll();
-    //     }
-
-    //     // Return JSON
-    //     return $this->response->setJSON($data);
-    // }
 
     public function getProjects()
     {

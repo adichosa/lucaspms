@@ -281,34 +281,6 @@ class Users extends BaseController
         return redirect()->to(base_url('/users?search=' . $this->request->getVar('search')));
     }
 
-
-    // public function getUsers()
-    // {
-    //     $search = $this->request->getVar('search');
-    //     $userModel = new userModel();
-
-    //     if ($search) {
-    //         $data = $userModel
-    //         ->where('status','active')
-    //         ->like('username', $search)
-    //         ->orlike('fullname', $search)            
-    //         ->orderBy('fullname', 'ASC')
-    //         ->findAll();
-    //     } else {
-    //         $data = $userModel
-    //         ->where('status','active')
-    //         ->orderBy('fullname', 'ASC')
-    //         ->findAll();
-    //     }
-
-    //     foreach ($data as $key => $value) {
-    //         $data[$key]['formatted_name'] = formatEmployeeName($value);
-    //     }
-
-    //     // Return JSON
-    //     return $this->response->setJSON($data);
-    // }
-
     public function getUsers()
     {
         $search = $this->request->getVar('search');

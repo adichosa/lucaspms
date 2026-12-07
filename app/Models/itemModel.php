@@ -9,7 +9,16 @@ class ItemModel extends Model
     protected $table = 'items';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'name', 'description','sku','category_id','unit_id','unit_price','brand_id','model_id','type'
+        'name',
+        'description',
+        'sku',
+        'category_id',
+        'unit_id',
+        'unit_price',
+        'brand_id',
+        'model_id',
+        'type',
+        'tenant_id'
     ];
 
     public function search($searchTerm = '')
