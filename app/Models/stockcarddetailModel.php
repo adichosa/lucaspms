@@ -11,7 +11,7 @@ class StockcarddetailModel extends Model
     protected $allowedFields = [
         'stock_card_id','movement_type','ref_no','quantity',
         'unit_price','rir_id','supplier_id','issued_to',
-        'remarks','reference','date','meta'
+        'remarks','reference','date','meta', 'tenant_id'
     ];
 
     public function search($field,$value)

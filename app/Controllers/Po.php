@@ -385,43 +385,123 @@ class PO extends Controller
         return $this->response->setJSON( ['project'=>$project, 'supplier'=>$supplier, 'po'=>$po, 'rs'=>$rs] );
     }
 
-    public function fetchProject2()
-    {
-        $po_no = $this->request->getGet('po_no');   
-        $project_id = $this->request->getGet('project_id');
+    // public function fetchProject2()
+    // {
+    //     $po_no = $this->request->getGet('po_no');   
+    //     $project_id = $this->request->getGet('project_id');
  
         
-        $pos = $this->poModel
-            ->join('rs', 'rs.id=po.rs_id', 'RIGHT')
-            ->where(['po.po_no'=>$po_no, 'rs.project_id'=>$project_id])
-            ->findAll(); 
+    //     $pos = $this->poModel
+    //         ->join('rs', 'rs.id=po.rs_id', 'RIGHT')
+    //         ->where(['po.po_no'=>$po_no, 'rs.project_id'=>$project_id])
+    //         ->findAll(); 
 
-        $projects=[];
-        $suppliers=[];
-        $rss=[];
-        $po_dates=[];
-        $rs_dates=[];
-        foreach ($pos as $key => $po) {
-            $rs=$this->rsModel->find($po['rs_id']);            
-            array_push($rss, $rs['rs_no']);
+    //     $projects=[];
+    //     $suppliers=[];
+    //     $rss=[];
+    //     $po_dates=[];
+    //     $rs_dates=[];
+    //     foreach ($pos as $key => $po) {
+    //         $rs=$this->rsModel->find($po['rs_id']);            
+    //         array_push($rss, $rs['rs_no']);
 
-            $project= $this->projectModel->find($rs['project_id']);
-            array_push($projects, $project['code']);
+    //         $project= $this->projectModel->find($rs['project_id']);
+    //         array_push($projects, $project['code']);
 
-            $supplier= $this->supplierModel->find($po['supplier_id']);
-            array_push($suppliers, $supplier['name']);
+    //         $supplier= $this->supplierModel->find($po['supplier_id']);
+    //         array_push($suppliers, $supplier['name']);
 
-            array_push($po_dates, $po['date']);
-            array_push($rs_dates, $rs['date_requested']);
-        }
+    //         array_push($po_dates, $po['date']);
+    //         array_push($rs_dates, $rs['date_requested']);
+    //     }
         
-        return $this->response->setJSON( ['pos'=>$pos, 
-        'projects'=>$projects, 
-        'rss'=>implode(", ", array_unique($rss)), 
-        'po_dates'=>implode(", ", array_unique($po_dates)),
-        'rs_dates'=>implode(", ", array_unique($rs_dates)),
-        'suppliers'=>implode(", ", array_unique($suppliers)) ]);
+    //     return $this->response->setJSON( ['pos'=>$pos, 
+    //     'projects'=>$projects, 
+    //     'rss'=>implode(", ", array_unique($rss)), 
+    //     'po_dates'=>implode(", ", array_unique($po_dates)),
+    //     'rs_dates'=>implode(", ", array_unique($rs_dates)),
+    //     'suppliers'=>implode(", ", array_unique($suppliers)) ]);
+    // }
+
+
+    public function fetchProject2()
+    {
+        $po_no = $this->request->getGet('po_no');
+
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0 || empty($po_no)) {
+            return $this->response->setJSON([
+                'pos' => [],
+                'projects' => [],
+                'rss' => '',
+                'po_dates' => '',
+                'rs_dates' => '',
+                'suppliers' => ''
+            ]);
+        }
+
+        // Retrieve ALL RS linked to this PO, regardless of project.
+        $pos = $this->poModel
+            ->select([
+                'po.id AS po_id',
+                'po.po_no',
+                'po.supplier_id',
+                'po.date',
+                'rs.id AS rs_id',
+                'rs.project_id',
+                'rs.rs_no',
+                'rs.date_requested',
+                'projects.code AS project_code',
+                'suppliers.name AS supplier_name'
+            ])
+            ->join('po_rs', 'po_rs.po_id = po.id')
+            ->join('rs', 'rs.id = po_rs.rs_id')
+            ->join('projects', 'projects.id = rs.project_id')
+            ->join('suppliers', 'suppliers.id = po.supplier_id', 'left')
+            ->where('po.po_no', $po_no)
+            ->where('po.tenant_id', $tenantId)
+            ->where('po_rs.tenant_id', $tenantId)
+            ->where('rs.tenant_id', $tenantId)
+            ->where('projects.tenant_id', $tenantId)
+            ->orderBy('rs.rs_no', 'ASC')
+            ->findAll();
+
+        $projects = [];
+        $suppliers = [];
+        $rss = [];
+        $po_dates = [];
+        $rs_dates = [];
+
+        foreach ($pos as $po) {
+
+            if (!empty($po['project_code'])) {
+                $projects[] = $po['project_code'];
+            }
+
+            if (!empty($po['supplier_name'])) {
+                $suppliers[] = $po['supplier_name'];
+            }
+
+            $rss[] = $po['rs_no'];
+            $po_dates[] = $po['date'];
+            $rs_dates[] = $po['date_requested'];
+        }
+
+        return $this->response->setJSON([
+            'pos' => $pos,
+            'projects' => implode(', ', array_unique($projects)),
+            'rss' => implode(', ', array_unique($rss)),
+            'po_dates' => implode(', ', array_unique($po_dates)),
+            'rs_dates' => implode(', ', array_unique($rs_dates)),
+            'suppliers' => implode(', ', array_unique($suppliers))
+        ]);
     }
+
   
 
     
@@ -2187,41 +2267,50 @@ class PO extends Controller
         return $this->response->setJSON($data);
     }
 
+    
     public function getPO2()
     {
-        $search = $this->request->getVar('search');
-        // $rsModel = new rsModel();
+        $search = trim($this->request->getVar('search') ?? '');
 
-        if ($search) {
-            $data = $this->poModel   
-            ->select('po.po_no,projects.code, projects.id as project_id')
-            ->join('rs','rs.id=po.rs_id','RIGHT')
-            ->join('projects','projects.id=rs.project_id','RIGHT')
-            ->groupBy(['po.po_no','rs.project_id'])   
-            ->where('projects.code !=', NULL)    
-            ->like('po.po_no', $search)
-            ->orderBy('po.po_no', 'ASC')
-            ->findAll();
-        } else {
-            // $data = $this->poModel      
-            // ->select('po_no')
-            // ->groupBy('po_no')
-            // ->orderBy('po_no', 'ASC')
-            // ->findAll();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-            $data = $this->poModel   
-            ->select('po.po_no,projects.code')
-            ->join('rs','rs.id=po.rs_id','RIGHT')
-            ->join('projects','projects.id=rs.project_id','RIGHT')
-            ->groupBy(['po.po_no','rs.project_id'])   
-            ->where('projects.code !=', NULL)  
-            ->where('po.po_no !=', NULL)  
-            // ->like('po.po_no', $search)
-            ->orderBy('po.po_no', 'ASC')
-            ->findAll();
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setJSON([]);
         }
 
-        // Return JSON
+        $builder = $this->poModel
+            ->select('
+                po.po_no,
+                projects.code,
+                projects.id AS project_id
+            ')
+            ->join('po_rs', 'po_rs.po_id = po.id')
+            ->join('rs', 'rs.id = po_rs.rs_id')
+            ->join('projects', 'projects.id = rs.project_id')
+            ->where('po.tenant_id', $tenantId)
+            ->where('po_rs.tenant_id', $tenantId)
+            ->where('rs.tenant_id', $tenantId)
+            ->where('projects.tenant_id', $tenantId)
+            ->where('po.po_no !=', '')
+            ->where('projects.code IS NOT NULL', null, false)
+            ->groupBy([
+                'po.po_no',
+                'projects.id',
+                'projects.code'
+            ])
+            ->orderBy('po.po_no', 'ASC');
+
+        if ($search !== '') {
+            $builder->like('po.po_no', $search);
+        }
+
+        $data = $builder->findAll();
+
         return $this->response->setJSON($data);
     }
+
 }

@@ -383,25 +383,34 @@
 
             console.log("RIR",rir);
 
-            // return ;
             $.ajax({
                 url: "<?= base_url('rir/store'); ?>",
                 method: "POST",
                 contentType: "application/json",
+                dataType: "json",
                 data: JSON.stringify(rir),
+
                 success: function(res) {
-                    console.log("res",res);
+                    console.log("RIR response:", res);
+
                     if (res.status === 'success') {
-                        
-                        console.log("success");
                         window.location.href = "<?= base_url('rir/'); ?>";
                     } else {
-                        alert('Save failed. '+ res.msg);
+                        alert('Save failed: ' + res.msg);
                     }
+                },
+
+                error: function(xhr) {
+                    console.error("RIR save error:", xhr.responseText);
+                    alert('Server error while saving RIR. Check the console.');
+                },
+
+                complete: function() {
+                    $('.btnSave').prop('disabled', false);
                 }
             });
 
-            $('.btnSave').prop('disabled', false);
+            // $('.btnSave').prop('disabled', false);
         });
 
         $('#po_no').on('change', function() {

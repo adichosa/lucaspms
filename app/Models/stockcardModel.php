@@ -11,7 +11,8 @@ class StockcardModel extends Model
     protected $allowedFields = [
         'document_no','revision_no','effectivity_date','page_no',
         'project_id','item_id','dr_no','invoice_no',
-        'po_no','or_no','reorder_point','created_at'
+        'po_no','or_no','reorder_point','created_at',
+        'tenant_id'
     ];
 
     public function search($searchTerm = '',$project_id='')
