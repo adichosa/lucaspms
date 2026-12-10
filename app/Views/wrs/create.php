@@ -217,7 +217,6 @@
         
     });
 
-
     $(document).ready(function() {
         $('#origin_project').select2({
             placeholder: 'Search or select project',
@@ -396,28 +395,38 @@
                 method: "POST",
                 contentType: "application/json",
                 data: JSON.stringify(wrs),
+
                 success: function(res) {
+                    console.log("res", res);
 
-
-
-
-                    console.log("res",res);
-
-                    // return;
                     if (res.status === 'success') {
-                        
-                        console.log("success");
-                        window.location.href = "<?= base_url('wrs/'); ?>";                    
 
+                        if (res.warnings && res.warnings.length > 0) {
+                            alert(
+                                'RE-ORDER POINT WARNING:\n\n' +
+                                res.warnings.join('\n')
+                            );
+                        }
+
+                        window.location.href = "<?= base_url('wrs/'); ?>";
 
                     } else {
-                        alert('Save failed. '+ res.msg);
+                        alert('Save failed. ' + res.msg);
                     }
+                },
+
+                error: function(xhr) {
+                    console.error(xhr.responseText);
+                    alert('An error occurred while saving the WRS.');
+                },
+
+                complete: function() {
+                    $('.btnSave').prop('disabled', false);
                 }
             });
 
             
-            $('.btnSave').prop('disabled', false);
+            // $('.btnSave').prop('disabled', false);
         });
 
         document.addEventListener('input', function (e) {

@@ -12,17 +12,19 @@ class CategoryModel extends Model
         'name', 'description','tenant_id'
     ];
 
-    public function search($searchTerm = '')
+    public function search($searchTerm = '', $tenantId = null)
     {
+        $builder = $this->where('tenant_id', $tenantId);
+
         if (!empty($searchTerm)) {
-            return $this->like('name', $searchTerm)
+            $builder->groupStart()
+                ->like('name', $searchTerm)
                 ->orLike('description', $searchTerm)
-                ->orderBy('name', 'ASC')
-                ->orderBy('description','ASC');                       
-        }else{
-            return $this->orderBy('name', 'ASC')
-                ->orderBy('description','ASC');  
+                ->groupEnd();
         }
-        return $this; // No search term, return all records
+
+        return $builder
+            ->orderBy('name', 'ASC')
+            ->orderBy('description', 'ASC');
     }
 }

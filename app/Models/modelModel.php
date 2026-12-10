@@ -9,7 +9,7 @@ class ModelModel extends Model
     protected $table = 'models';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'name', 'description'
+        'name', 'description','tenant_id'
     ];
 
     public function search($searchTerm = '')

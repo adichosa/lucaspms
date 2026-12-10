@@ -217,7 +217,6 @@ if (!function_exists('generate')){
     }
 }
 
-
 if (!function_exists('getAvailableItemStock_2')) {
     function getAvailableItemStock_2(
         $stockcard,

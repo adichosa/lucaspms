@@ -9,7 +9,7 @@ class BrandModel extends Model
     protected $table = 'brands';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'name', 'description'
+        'name', 'description','tenant_id'
     ];
 
     public function search($searchTerm = '')

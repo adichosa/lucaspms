@@ -64,45 +64,73 @@ class Stockcards extends Controller
         $this->wrsModel = new WrsModel();
     }
 
+    
+
     public function index()
     {
-        $data['title'] = 'Stock Cards';       
+        $data['title'] = 'Stock Cards';
 
-        // Load stock-card Model
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+            log_message('debug', 'STOCKCARD DEBUG: ' . json_encode([
+                'is_super_admin' => $isSuperAdmin,
+                'tenant_id'      => session()->get('tenant_id'),
+                'active_tenant_id' => session()->get('active_tenant_id'),
+                'resolved_tenant_id' => $tenantId,
+                'stockcards_count' => $this->stockcardModel
+                    ->where('tenant_id', $tenantId)
+                    ->countAllResults()
+            ]));
+
         $model = new StockcardModel();
 
-        // Default search term is empty
         $searchTerm = $this->request->getGet('search') ?? '';
         $project = $this->request->getGet('project_id') ?? '';
 
-        // Paginate results, passing search term as filter
-        $data['stockcards'] = $model->search($searchTerm,$project)->paginate(10);
+        $data['stockcards'] = $model
+            ->search($searchTerm, $project, $tenantId)
+            ->paginate(10);
+
         foreach ($data['stockcards'] as $key => $value) {
-            $data['stockcards'][$key]['project'] = $this->projectModel->find($value['project_id']);
-            $data['stockcards'][$key]['item'] = $this->itemModel->find($value['item_id']);
-            // $data['stockcards'][$key]['details'] = $this->stockcarddetailModel
-            //     ->where(['stock_card_id'=>$value['id']])
-            //     ->findAll();
 
-            $data['stockcards'][$key]['on-hand-qty'] = @$this->stockcarddetailModel->getStockTotals($value['id'])[0]['total_quantity'];
+            $data['stockcards'][$key]['project'] = $this->projectModel
+                ->where('tenant_id', $tenantId)
+                ->find($value['project_id']);
 
-            // if (empty($data['stockcards'][$key]['on-hand-qty'])){
-            //     unset($data['stockcards'][$key]);
-            // }
-        }
+            $data['stockcards'][$key]['item'] = $this->itemModel
+                ->where('tenant_id', $tenantId)
+                ->find($value['item_id']);
 
-        // dd($data);
-        
-        // Pass pager
+            $totals = $this->stockcarddetailModel
+                ->getStockTotals($value['id'], $tenantId);
+
+            $data['stockcards'][$key]['on-hand-qty'] =
+                $totals[0]['total_quantity'] ?? 0;
+
+            $reorderPoint = (float) ($value['reorder_point'] ?? 0);
+            $onHandQty = (float) ($data['stockcards'][$key]['on-hand-qty'] ?? 0);
+
+            $data['stockcards'][$key]['requires_reorder'] =
+                $reorderPoint > 0 && $onHandQty <= $reorderPoint;
+
+            $data['stockcards'][$key]['has_movements'] =
+                $this->stockcarddetailModel
+                    ->where('stock_card_id', $value['id'])
+                    ->where('tenant_id', $tenantId)
+                    ->countAllResults() > 0;
+                    }
+
         $data['pager'] = $model->pager;
         $data['page_name'] = 'Stock Card';
         $data['search'] = $searchTerm;
         $data['project'] = $project;
-        
-        $page = $this->request->getGet('page') ?? 1;
-        $data['page'] = $page;
-        
-        // Return the view with the data
+
+        $data['page'] = $this->request->getGet('page') ?? 1;
+
         return view('stock-cards/index', $data);
     }
 
@@ -162,9 +190,27 @@ class Stockcards extends Controller
 
     public function fetch()
     {
-        $stockcard_id = $this->request->getGet('stockcard_id');        
-        $stockcard = $this->stockcardModel->find($stockcard_id);
-        $stockcard_detail = $this->stockcarddetailModel->search('stock_card_id',$stockcard_id);    
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $stockcard_id = (int) $this->request->getGet('stockcard_id');
+
+        $stockcard = $this->stockcardModel
+            ->where('tenant_id', $tenantId)
+            ->find($stockcard_id);
+
+        if (!$stockcard) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Stock card not found.'
+            ]);
+        }
+
+        $stockcard_detail = $this->stockcarddetailModel
+            ->search('stock_card_id', $stockcard_id, $tenantId);
         
         foreach ($stockcard_detail as $key => $value) {
             //just tidying-up
@@ -303,60 +349,130 @@ class Stockcards extends Controller
 
     public function edit($id)
     {
-        $data['title']                      = 'Edit Stock Card';
-        $data['stockcard']                  = $this->stockcardModel->find($id);     
-        
-        $data['stockcard']['project'] = $this->projectModel->find($data['stockcard']['project_id']);
-        $data['stockcard']['item'] = $this->itemModel->find($data['stockcard']['item_id']);
-        
-        $data['stockcard']['item']['unit'] = $this->unitModel->find( $data['stockcard']['item']['unit_id']);
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
-        // dd($data);
-        $data['page_name']                  = 'Stock Card';
-        
+        $data['title'] = 'Edit Stock Card';
+
+        $data['stockcard'] = $this->stockcardModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+
+        if (!$data['stockcard']) {
+            return redirect()->to(base_url('/stock-cards'))
+                ->with('error', 'Stock card not found.');
+        }
+
+        $data['stockcard']['project'] = $this->projectModel
+            ->where('tenant_id', $tenantId)
+            ->find($data['stockcard']['project_id']);
+
+        $data['stockcard']['item'] = $this->itemModel
+            ->where('tenant_id', $tenantId)
+            ->find($data['stockcard']['item_id']);
+
+        if (!$data['stockcard']['item']) {
+            return redirect()->to(base_url('/stock-cards'))
+                ->with('error', 'Item not found.');
+        }
+
+        $data['stockcard']['item']['unit'] = $this->unitModel
+            ->find($data['stockcard']['item']['unit_id']);
+
+        $data['page_name'] = 'Stock Card';
+
         return view('stock-cards/edit', $data);
     }
 
     public function update($id)
     {
-        $data=  $this->request->getJSON(); 
-       
-        $res = $this->stockcardModel->update($id, [
-            'document_no'               => $this->getValueByName($data, 'document_no'),  
-            'revision_no'               => $this->getValueByName($data, 'revision_no'),     
-            'page_no'                   => $this->getValueByName($data, 'page_no'),       
-            'effectivity_date'          => $this->getValueByName($data, 'effectivity_date'),  
-            'reorder_point'             => $this->getValueByName($data, 'reorder_point'),
-            // 'item_id'                   => $this->getValueByName($data, 'item'),
-            // 'project_id'                => $this->getValueByName($data, 'project'),
-            'dr_no'                     => $this->getValueByName($data, 'dr_no'),
-            'invoice_no'                => $this->getValueByName($data, 'invoice_no'),
-            'po_no'                     => $this->getValueByName($data, 'po_no'),
-            'or_no'                     => $this->getValueByName($data, 'or_no'),          
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        // Verify stockcard ownership
+        $stockcard = $this->stockcardModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+
+        if (!$stockcard) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Stock card not found.'
+            ]);
+        }
+
+        $data = $this->request->getJSON();
+
+        $res = $this->stockcardModel
+            ->where('tenant_id', $tenantId)
+            ->update($id, [
+                'document_no'      => $this->getValueByName($data, 'document_no'),
+                'revision_no'      => $this->getValueByName($data, 'revision_no'),
+                'page_no'           => $this->getValueByName($data, 'page_no'),
+                'effectivity_date'  => $this->getValueByName($data, 'effectivity_date'),
+                'reorder_point'     => $this->getValueByName($data, 'reorder_point'),
+                'dr_no'             => $this->getValueByName($data, 'dr_no'),
+                'invoice_no'        => $this->getValueByName($data, 'invoice_no'),
+                'po_no'             => $this->getValueByName($data, 'po_no'),
+                'or_no'             => $this->getValueByName($data, 'or_no'),
+            ]);
+
+        return $this->response->setJSON([
+            'status' => 'success'
         ]);
-        
-        return $this->response->setJSON(['status' => 'success']);
     }
 
     public function delete($id)
     {
-        $this->rsModel->delete($id);
-        $this->rsdetailModel->where('rs_id',$id)->delete();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        return redirect()->to(base_url('/rs'))->with('success', 'Request slip deleted successfully');
-    }   
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        // Verify stockcard ownership
+        $stockcard = $this->stockcardModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+
+        if (!$stockcard) {
+            return redirect()->to(base_url('/stock-cards'))
+                ->with('error', 'Stock card not found.');
+        }
+
+        // Check whether stock movements exist
+        $hasMovements = $this->stockcarddetailModel
+            ->where('stock_card_id', $id)
+            ->where('tenant_id', $tenantId)
+            ->countAllResults();
+
+        if ($hasMovements > 0) {
+            return redirect()->to(base_url('/stock-cards'))
+                ->with('error', 'Cannot delete this stock card because it contains stock movements.');
+        }
+
+        // Delete only the empty stockcard header
+        $this->stockcardModel
+            ->where('tenant_id', $tenantId)
+            ->delete($id);
+
+        return redirect()->to(base_url('/stock-cards'))
+            ->with('success', 'Stock card deleted successfully.');
+    }  
 
     public function delete_selected()
-    {        
-        // $ids = $this->request->getJSON(true);
+    {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        // if (!empty($ids)) {
-        //     $this->wrsdetailModel->whereIn('id', $ids)->delete();
-        //     return $this->response->setJSON(['status' => 'success']);
-        // }
-
-        // return $this->response->setJSON(['status' => 'no_selection']);
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
 
         $ids = $this->request->getPost('ids');
 
@@ -367,19 +483,77 @@ class Stockcards extends Controller
             ]);
         }
 
-        // Make sure IDs are integers
-        $ids = array_map('intval', $ids);
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $ids),
+            fn($id) => $id > 0
+        )));
 
-        $model = new \App\Models\StockCardDetailModel();
+        if (empty($ids)) {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Invalid record selection.'
+            ]);
+        }
 
-        $model->whereIn('id', $ids)->delete();
+        // Fetch only records belonging to the active tenant
+        $records = $this->stockcarddetailModel
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', $ids)
+            ->findAll();
+
+        if (count($records) !== count($ids)) {
+            return $this->response->setJSON([
+                'status'  => 'error',
+                'message' => 'Some selected records were not found or do not belong to your tenant.'
+            ]);
+        }
+
+        $db = \Config\Database::connect();
+
+        foreach ($ids as $id) {
+
+            $checks = [
+                'FIFO allocation' => $db->table('rir_dispense_fifo')
+                    ->where('stockcard_detail_id', $id)
+                    ->where('tenant_id', $tenantId)
+                    ->countAllResults(),
+
+                'RIR detail' => $db->table('rir_detail')
+                    ->where('stockcard_detail_id', $id)
+                    ->countAllResults(),
+
+                'WRS detail' => $db->table('wrs_detail')
+                    ->where('stockcard_detail_id', $id)
+                    ->where('tenant_id', $tenantId)
+                    ->countAllResults(),
+
+                'Manual detail' => $db->table('manual_detail')
+                    ->where('stockcard_detail_id', $id)
+                    ->where('tenant_id', $tenantId)
+                    ->countAllResults()
+            ];
+
+            foreach ($checks as $dependency => $count) {
+                if ($count > 0) {
+                    return $this->response->setJSON([
+                        'status'  => 'error',
+                        'message' => "Cannot delete stock movement #{$id}. It is referenced by {$dependency}."
+                    ]);
+                }
+            }
+        }
+
+        // Delete only after all selected records pass dependency checks
+        $this->stockcarddetailModel
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', $ids)
+            ->delete();
 
         return $this->response->setJSON([
             'status'  => 'success',
             'message' => count($ids) . ' record(s) deleted successfully.'
         ]);
-    }   
-
+    }
     
     public function search()
     {

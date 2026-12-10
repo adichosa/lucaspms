@@ -123,7 +123,7 @@ $routes->group('items', ['filter' => 'auth'],function ($routes) {
     $routes->get('inventory/(:num)/(:num)', 'Items::inventory/$1/$2');
     $routes->post('inventory_store', 'Items::inventory_store');
     
-
+    $routes->get('edit/(:num)', 'Items::edit/$1/1');
     $routes->get('edit/(:any)/(:num)', 'Items::edit/$1/$2');
     $routes->get('edit/(:any)/(:num)/(:any)', 'Items::edit/$1/$2/$3');
 

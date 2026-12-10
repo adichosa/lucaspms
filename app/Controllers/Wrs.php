@@ -237,6 +237,7 @@ class Wrs extends Controller
                 'msg' => 'Invalid tenant context.'
             ]);
         }
+       
 
         $wrsNo = $this->getValueByName($data, 'wrs_no');
         $originProjectId = (int) $this->getValueByName($data, 'origin_project');
@@ -295,12 +296,18 @@ class Wrs extends Controller
 
             $materials = $this->getValueByName($data, 'materials');
 
+            $warnings = [];
+
+            
+
             $result = $this->storeMaterials(
                 $originProjectId,
                 $wrsId,
                 $dateNeeded,
                 'WRS',
-                $materials
+                $materials,
+                false,
+                $warnings
             );
 
             if ($result !== true) {
@@ -313,9 +320,12 @@ class Wrs extends Controller
 
             $db->transCommit();
 
+            
+
             return $this->response->setJSON([
                 'status' => 'success',
-                'msg' => 'WRS saved successfully.'
+                'msg' => 'WRS saved successfully.',
+                'warnings' => $warnings
             ]);
 
         } catch (\Throwable $e) {
@@ -331,7 +341,14 @@ class Wrs extends Controller
     }
 
 
-    public function storeMaterials($project_id, $wrs_id, $date, $reference, $rows, $update = false)
+    public function storeMaterials(
+    $project_id,
+    $wrs_id,
+    $date,
+    $reference,
+    $rows,
+    $update = false,
+    ?array &$warnings = null)
     {
         $db = \Config\Database::connect();
 
@@ -342,6 +359,10 @@ class Wrs extends Controller
 
         if ($tenantId <= 0) {
             throw new \RuntimeException('Invalid tenant context.');
+        }
+
+        if ($warnings === null) {
+            $warnings = [];
         }
 
         $db->transBegin();
@@ -531,7 +552,34 @@ class Wrs extends Controller
 
                     $originMovementId = $this->stockcarddetailModel->getInsertID();
 
-                   
+                    // Check projected balance against the reorder point.
+                    $stockTotals = $this->stockcarddetailModel
+                        ->getStockTotals($originStockcard['id'], $tenantId);
+
+                    $currentBalance = (float) (
+                        $stockTotals[0]['total_quantity'] ?? 0
+                    );
+
+                    $reorderPoint = (float) (
+                        $originStockcard['reorder_point'] ?? 0
+                    );
+
+                    $projectedBalance = $currentBalance - $qtyIssued;
+
+                    if ($reorderPoint > 0 && $projectedBalance < $reorderPoint) {
+                       
+
+                        $warningMessage = sprintf(
+                            '%s: projected balance %.2f is below reorder point %.2f.',
+                            $item['name'],
+                            $projectedBalance,
+                            $reorderPoint
+                        );
+
+                        $warnings[] = $warningMessage;
+
+                        log_message('warning', 'STOCK REORDER POINT WARNING: ' . $warningMessage);
+                    }
                     
                     $destinationMovementId = null;
 
@@ -619,10 +667,6 @@ class Wrs extends Controller
         }
     }
 
-
-    
-
-    
     public function edit($id, $page, $search = '', $project = '')
     {
         $data['title'] = 'Edit WRS Slip';
@@ -831,13 +875,16 @@ class Wrs extends Controller
 
             $materials = $this->getValueByName($data, 'materials');
 
+            $warnings = [];
+
             $result = $this->storeMaterials(
                 $originProjectId,
-                $id,
+                $wrsId,
                 $dateNeeded,
                 'WRS',
                 $materials,
-                true
+                false,
+                $warnings
             );
 
             if ($result !== true) {

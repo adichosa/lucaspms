@@ -43,14 +43,36 @@
     <tbody>
     <?php foreach ($stockcards as $stockcard): ?>
     
-    <tr>
+    <tr class="<?= !empty($stockcard['requires_reorder']) ? 'table-danger' : '' ?>">
         <td class="d-none"><?= esc($stockcard['id']) ?></td>
         <td><a href="<?=base_url('projects/edit/'.@$stockcard['project']['id'])?>" target="_blank"><?= esc(@$stockcard['project']['code']) ?></a></td> 
-        <td><?= @esc($stockcard['item']['description']) ?></td>    
+        <td>
+            <?= esc($stockcard['item']['description'] ?? '') ?>
+
+            <?php if (!empty($stockcard['requires_reorder'])): ?>
+                <span class="badge bg-danger ms-2">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    REORDER REQUIRED
+                </span>
+            <?php endif; ?>
+        </td>
         <td><?= @esc($stockcard['reorder_point']) ?></td>
         <td><?= round(@esc($stockcard['on-hand-qty']),2) ?></td>
         <td>
-            <a href="<?= base_url('stock-cards/edit/'.$stockcard['id']) ?>" class="btn btn-sm btn-warning"><i class="bi bi-pencil-fill"></i></a>
+            <a href="<?= base_url('stock-cards/edit/'.$stockcard['id']) ?>"
+            class="btn btn-sm btn-warning"
+            title="Edit">
+                <i class="bi bi-pencil-fill"></i>
+            </a>
+
+            <?php if (!$stockcard['has_movements']): ?>
+                <a href="<?= base_url('stock-cards/delete/'.$stockcard['id']) ?>"
+                class="btn btn-sm btn-danger"
+                title="Delete"
+                onclick="return confirm('Are you sure you want to delete this empty stock card?');">
+                    <i class="bi bi-trash-fill"></i>
+                </a>
+            <?php endif; ?>
         </td>
     </tr>
 <?php endforeach; ?>

@@ -21,30 +21,26 @@ class ItemModel extends Model
         'tenant_id'
     ];
 
-    public function search($searchTerm = '')
+    public function search($searchTerm = '', $tenantId = null)
     {
+        $builder = $this->where('tenant_id', $tenantId);
+
+        // Preserve existing rule: exclude BOQ items.
+        $builder->groupStart()
+            ->where('type !=', 'BOQ')
+            ->orWhere('type', null)
+            ->groupEnd();
+
         if (!empty($searchTerm)) {
-            return $this->select('*')  
-                ->groupStart()
-                    ->where('type!=', 'BOQ')
-                    ->orWhere('type',NULL) 
-                ->groupEnd()    
-                ->groupStart()
-                    ->like('name', $searchTerm)                        
-                    ->orLike('description', $searchTerm)
-                    ->orLike('sku', $searchTerm)
-                ->groupEnd()                                            
-                ->orderBy('name', 'ASC')
-                ->orderBy('description', 'ASC');
-        }else{
-            return $this->select('*')  
-                ->groupStart()              
-                    ->where('type!=', 'BOQ')
-                    ->orWhere('type',NULL)
-                ->groupEnd()    
-                ->orderBy('name', 'ASC')
-                ->orderBy('description', 'ASC');
+            $builder->groupStart()
+                ->like('name', $searchTerm)
+                ->orLike('description', $searchTerm)
+                ->orLike('sku', $searchTerm)
+                ->groupEnd();
         }
-        return $this; // No search term, return all records
+
+        return $builder
+            ->orderBy('name', 'ASC')
+            ->orderBy('description', 'ASC');
     }
 }

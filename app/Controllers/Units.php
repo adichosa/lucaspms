@@ -18,32 +18,30 @@ class Units extends Controller
 
     public function index()
     {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('/'))
+                ->with('error', 'Invalid tenant context.');
+        }
+
         $data['title'] = 'Units List';
-       
 
-        // Load Customer Model
-        $model = new unitModel();
-
-        // Default search term is empty
         $searchTerm = $this->request->getGet('search') ?? '';
 
-        // Paginate results, passing search term as filter
-        $data['units'] = $model->search($searchTerm)->paginate(10);
+        $data['units'] = $this->unitModel
+            ->search($searchTerm, $tenantId)
+            ->paginate(10);
 
-        
-
-        // Pass pager
-        $data['pager'] = $model->pager;
-
+        $data['pager'] = $this->unitModel->pager;
         $data['page_name'] = 'Unit';
-
-        $page = $this->request->getGet('page') ?? 1;
-        $data['page'] = $page;
+        $data['page'] = $this->request->getGet('page') ?? 1;
         $data['search'] = $searchTerm;
 
-        // dd($data);
-
-        // Return the view with the data
         return view('units/index', $data);
     }
 
@@ -57,54 +55,143 @@ class Units extends Controller
 
     public function store()
     {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Invalid tenant context.');
+        }
+
         $this->unitModel->save([
-            'name' => $this->request->getPost('name'),          
-            'description' => $this->request->getPost('description')
-            
+            'name'        => $this->request->getPost('name'),
+            'description' => $this->request->getPost('description'),
+            'tenant_id'   => $tenantId
         ]);
 
         $search = $this->request->getPost('search') ?? '';
         $page = $this->request->getPost('page') ?? 1;
 
-        return redirect()->to(base_url('/units/?page='.$page.'&search='.$search))->with('success', 'Unit added successfully');
-    }    
+        return redirect()->to(
+            base_url('/units/?page=' . $page . '&search=' . urlencode($search))
+        )->with('success', 'Unit added successfully');
+    }  
 
-    public function edit($id,$page,$search='')
+    public function edit($id, $page = 1, $search = '')
     {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-    
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('/units'))
+                ->with('error', 'Invalid tenant context.');
+        }
+
+        $unit = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+
+        if (!$unit) {
+            return redirect()->to(base_url('/units'))
+                ->with('error', 'Unit not found.');
+        }
+
         $data['title'] = 'Edit Unit';
-        $data['unit'] = $this->unitModel->find($id);
+        $data['unit'] = $unit;
         $data['page_name'] = 'Unit';
         $data['page'] = $page;
         $data['search'] = $search;
-        // dd($data);
-
-        
 
         return view('units/edit', $data);
     }
 
     public function update($id)
     {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('/units'))
+                ->with('error', 'Invalid tenant context.');
+        }
+
+        $unit = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+
+        if (!$unit) {
+            return redirect()->to(base_url('/units'))
+                ->with('error', 'Unit not found.');
+        }
+
         $this->unitModel->update($id, [
-            'name' => $this->request->getPost('name'),           
+            'name'        => $this->request->getPost('name'),
             'description' => $this->request->getPost('description')
-            
         ]);
 
         $search = $this->request->getPost('search') ?? '';
         $page = $this->request->getPost('page') ?? 1;
 
-        return redirect()->to(base_url('/units/?page='.$page.'&search='.$search))->with('success', 'Unit updated successfully');
+        return redirect()->to(
+            base_url('/units/?page=' . $page . '&search=' . urlencode($search))
+        )->with('success', 'Unit updated successfully');
     }
 
     public function delete($id)
     {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return redirect()->to(base_url('/units'))
+                ->with('error', 'Invalid tenant context.');
+        }
+
+        // Verify unit ownership.
+        $unit = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+
+        if (!$unit) {
+            return redirect()->to(base_url('/units'))
+                ->with('error', 'Unit not found.');
+        }
+
+        // Check whether this unit is being used by any item.
+        $itemModel = model(\App\Models\itemModel::class);
+
+        $unitInUse = $itemModel
+            ->where('tenant_id', $tenantId)
+            ->where('unit_id', $id)
+            ->countAllResults() > 0;
+
+        if ($unitInUse) {
+            return redirect()->to(base_url('/units'))
+                ->with(
+                    'error',
+                    'Cannot delete this unit because it is currently being used by one or more items.'
+                );
+        }
+
         $this->unitModel->delete($id);
-        return redirect()->to(base_url('/units'))->with('success', 'Unit deleted successfully');
+
+        return redirect()->to(base_url('/units'))
+            ->with('success', 'Unit deleted successfully');
     }
-    
+        
     
 
     public function search()
@@ -114,9 +201,6 @@ class Units extends Controller
 
     public function fetchUnits()
     {
-        $search = $this->request->getVar('search');
-
-        // Resolve active tenant
         $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
         $tenantId = $isSuperAdmin
@@ -124,10 +208,13 @@ class Units extends Controller
             : (int) session()->get('tenant_id');
 
         if ($tenantId <= 0) {
-            return $this->response->setJSON([
-                'results' => []
+            return $this->response->setStatusCode(400)->setJSON([
+                'results' => [],
+                'message' => 'Invalid tenant context.'
             ]);
         }
+
+        $search = $this->request->getGet('search');
 
         $builder = $this->unitModel
             ->select('id, name as text')
