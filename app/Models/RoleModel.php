@@ -1,9 +1,9 @@
 <?php
 
 namespace App\Models;
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class RoleModel extends Model
+class RoleModel extends AuditableModel
 {
     protected $table = 'roles';
     protected $primaryKey = 'id';

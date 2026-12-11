@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class WarehouseModel extends Model
+class WarehouseModel extends AuditableModel
 {
     protected $table = 'warehouses';
     protected $primaryKey = 'id';

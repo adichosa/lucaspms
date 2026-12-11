@@ -13,9 +13,42 @@ class LoginLogs extends BaseController
         $model = new LoginLogModel();
         $user = new UserModel();
 
-        $data['logs'] = $model
-        ->orderBy('logged_at', 'DESC')
-        ->paginate(20);
+        $logsQuery = $model->select('login_logs.*')->orderBy('login_logs.logged_at', 'DESC');
+        if ((int) session()->get('audit_is_super_admin') !== 1) {
+            $tenantId = (int) session()->get('audit_tenant_id');
+            $logsQuery->join('users AS log_users', 'log_users.id = login_logs.user_id', 'left')
+                ->groupStart()
+                    ->where('login_logs.tenant_id', $tenantId)
+                    ->orGroupStart()
+                        ->where('login_logs.tenant_id', null)
+                        ->where('log_users.tenant_id', $tenantId)
+                    ->groupEnd()
+                ->groupEnd();
+        }
+        $data['logs'] = $logsQuery->paginate(20);
+
+        $tenantIds = [];
+        foreach ($data['logs'] as $key => $value) {
+            $data['logs'][$key]['user'] = $user->find($value['user_id']);
+            $tenantId = $value['tenant_id'] ?? ($data['logs'][$key]['user']['tenant_id'] ?? null);
+            if ($tenantId) {
+                $tenantIds[] = (int) $tenantId;
+            }
+            $data['logs'][$key]['resolved_tenant_id'] = $tenantId ? (int) $tenantId : null;
+        }
+
+        $tenantsById = [];
+        $tenantIds = array_values(array_unique($tenantIds));
+        if ($tenantIds) {
+            $tenants = \Config\Database::connect()->table('tenants')
+                ->select('id, company_name')
+                ->whereIn('id', $tenantIds)
+                ->get()
+                ->getResultArray();
+            foreach ($tenants as $tenant) {
+                $tenantsById[(int) $tenant['id']] = $tenant['company_name'];
+            }
+        }
         
         foreach ($data['logs'] as $key => $value) {
 
@@ -25,9 +58,19 @@ class LoginLogs extends BaseController
             
 
             $data['logs'][$key]['logged_at'] = $localTime->format('Y-m-d h:i A');
-            $data['logs'][$key]['user'] = $user->find($value['user_id']);
             $data['logs'][$key]['flag'] = $this->getCountryFlag($value['ip_address']);
+            $data['logs'][$key]['tenant_name'] = $tenantsById[$value['resolved_tenant_id']] ?? null;
         }
+
+        $auditQuery = \Config\Database::connect()->table('audit_logs')
+            ->select('audit_logs.*, users.fullname AS actor_name, tenants.company_name AS tenant_name')
+            ->join('users', 'users.id = audit_logs.actor_id', 'left')
+            ->join('tenants', 'tenants.id = audit_logs.tenant_id', 'left');
+        if ((int) session()->get('audit_is_super_admin') !== 1) {
+            $auditQuery->where('audit_logs.tenant_id', (int) session()->get('audit_tenant_id'));
+        }
+        $data['auditEvents'] = $auditQuery->orderBy('audit_logs.created_at', 'DESC')
+            ->limit(100)->get()->getResultArray();
 
 
         // disp($data);
@@ -53,7 +96,7 @@ class LoginLogs extends BaseController
         }
 
         $url = 'http://ip-api.com/json/' . rawurlencode($ip)
-            . '?fields=status,countryCode';
+            . '?fields=status,country,countryCode';
 
         $context = stream_context_create([
             'http' => [
@@ -80,11 +123,12 @@ class LoginLogs extends BaseController
         $countryCode = strtolower($data['countryCode']);
         $flagUrl = "https://flagcdn.com/24x18/{$countryCode}.png";
 
+        $country = htmlspecialchars($data['country'] ?? $data['countryCode'], ENT_QUOTES, 'UTF-8');
+        $code = htmlspecialchars($data['countryCode'], ENT_QUOTES, 'UTF-8');
+
         return '<img src="' . htmlspecialchars($flagUrl, ENT_QUOTES, 'UTF-8') .
-            '" width="24" height="18" alt="' .
-            htmlspecialchars($data['countryCode'], ENT_QUOTES, 'UTF-8') .
-            ' flag" title="' .
-            htmlspecialchars($data['country'] ?? $data['countryCode'], ENT_QUOTES, 'UTF-8') .
-            '" style="vertical-align:middle;">';
+            '" width="24" height="18" alt="' . $code .
+            ' flag" title="' . $country .
+            '" style="vertical-align:middle;"> <span>' . $country . '</span>';
     }
 }

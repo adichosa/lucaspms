@@ -1,9 +1,9 @@
 <?php
 
 namespace App\Models;
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class FormModel extends Model
+class FormModel extends AuditableModel
 {
     protected $table = 'forms';
     protected $primaryKey = 'id';

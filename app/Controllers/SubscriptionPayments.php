@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\PayMongoClient;
 use App\Libraries\PayPalClient;
+use App\Libraries\AuditLogger;
 use Config\Database;
 
 class SubscriptionPayments extends BaseController
@@ -124,6 +125,13 @@ class SubscriptionPayments extends BaseController
             'provider_subscription_id' => $subscriptionId,
             'subscription_cancel_at_period_end' => 0,
         ]);
+        AuditLogger::record('subscription_authorized', 'tenants', $tenant['id'], [
+            'subscription_provider' => $tenant['subscription_provider'] ?? null,
+            'provider_subscription_id' => $tenant['provider_subscription_id'] ?? null,
+        ], [
+            'subscription_provider' => 'paypal',
+            'provider_subscription_id' => $subscriptionId,
+        ], 'PayPal monthly renewal authorized', (int) $tenant['id']);
 
         return $this->response->setJSON(['status' => 'success', 'message' => 'PayPal approved the subscription. Your workspace will update after payment confirmation.']);
     }
@@ -203,6 +211,9 @@ class SubscriptionPayments extends BaseController
             $this->db->table('tenants')->where('id', $tenant['id'])->update([
                 'subscription_cancel_at_period_end' => 1,
             ]);
+            AuditLogger::record('subscription_cancel_scheduled', 'tenants', $tenant['id'], [
+                'subscription_cancel_at_period_end' => $tenant['subscription_cancel_at_period_end'] ?? 0,
+            ], ['subscription_cancel_at_period_end' => 1], 'PayPal auto-renewal cancellation scheduled', (int) $tenant['id']);
             return redirect()->to(base_url('billing'))->with('success', 'PayPal auto-renewal has been cancelled. Access remains available through the paid-through date and grace period.');
         } catch (\Throwable $exception) {
             log_message('error', 'PayPal cancellation request failed: ' . $exception->getMessage());

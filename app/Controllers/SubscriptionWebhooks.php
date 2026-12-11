@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\PayPalClient;
+use App\Libraries\AuditLogger;
 use Config\Database;
 
 class SubscriptionWebhooks extends BaseController
@@ -242,6 +243,15 @@ class SubscriptionWebhooks extends BaseController
             'provider_subscription_id' => $subscriptionId ?: ($tenant['provider_subscription_id'] ?? null),
             'subscription_cancel_at_period_end' => 0,
         ]);
+        AuditLogger::record('subscription_payment_applied', 'tenants', $tenant['id'], [
+            'subscription_plan' => $tenant['subscription_plan'] ?? null,
+            'subscription_status' => $tenant['subscription_status'] ?? null,
+            'subscription_expires_at' => $tenant['subscription_expires_at'] ?? null,
+        ], [
+            'subscription_plan' => $this->plans[$attempt['plan_key']]['name'],
+            'subscription_status' => 'active',
+            'subscription_expires_at' => $periodEndDate,
+        ], 'Verified ' . strtoupper($provider) . ' payment applied', (int) $tenant['id']);
         $this->finishEvent($provider, $eventId);
         $this->db->transCommit();
     }

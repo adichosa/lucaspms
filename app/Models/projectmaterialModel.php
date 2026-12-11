@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class ProjectMaterialModel extends Model
+class ProjectMaterialModel extends AuditableModel
 {
     protected $table = 'project_materials';
     protected $primaryKey = 'id';

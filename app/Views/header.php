@@ -6,7 +6,7 @@
         <!--begin::Row-->
         <div class="row">
             <div class="col-sm-6">
-            <h3 class="mb-0"><?=$title;?></h3>
+            <h3 class="mb-0">&nbsp;</h3>
             <p>
             
             </p>

@@ -1214,7 +1214,16 @@ class Report extends BaseController
             ? \Config\Database::connect()->table('tenants')->select('letterhead_path')->where('id', $tenantId)->get()->getRowArray()
             : null;
         $relativePath = $tenant['letterhead_path'] ?? null;
-        $imagePath = $relativePath ? rtrim(FCPATH, '/\\') . '/' . ltrim($relativePath, '/\\') : '';
+        $imagePath = '';
+        if ($relativePath && str_starts_with($relativePath, 'uploads/tenants/')) {
+            foreach ([WRITEPATH, FCPATH] as $root) {
+                $candidate = rtrim($root, '/\\') . '/' . $relativePath;
+                if (is_file($candidate)) {
+                    $imagePath = $candidate;
+                    break;
+                }
+            }
+        }
         if (!$imagePath || !is_file($imagePath)) {
             foreach ([rtrim(FCPATH, '/\\') . '/images/letter-head.png', rtrim(FCPATH, '/\\') . '/public/images/letter-head.png'] as $fallback) {
                 if (is_file($fallback)) { $imagePath = $fallback; break; }

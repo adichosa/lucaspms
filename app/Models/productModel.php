@@ -1,9 +1,9 @@
 <?php
 
 namespace App\Models;
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class ProductModel extends Model
+class ProductModel extends AuditableModel
 {
     protected $table = 'products';
     protected $primaryKey = 'id';

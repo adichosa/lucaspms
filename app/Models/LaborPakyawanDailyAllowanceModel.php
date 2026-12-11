@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class LaborPakyawanDailyAllowanceModel extends Model
+class LaborPakyawanDailyAllowanceModel extends AuditableModel
 {
     protected $table = 'labor_pakyawan_daily_allowance';
     protected $primaryKey = 'id';

@@ -1,8 +1,8 @@
 <?php
 namespace App\Models;
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class UserModel extends Model
+class UserModel extends AuditableModel
 {
     protected $table = 'users';
     protected $primaryKey = 'id';

@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class ModelModel extends Model
+class ModelModel extends AuditableModel
 {
     protected $table = 'models';
     protected $primaryKey = 'id';

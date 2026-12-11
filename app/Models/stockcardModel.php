@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class StockcardModel extends Model
+class StockcardModel extends AuditableModel
 {
     protected $table = 'stock_cards';
     protected $primaryKey = 'id';

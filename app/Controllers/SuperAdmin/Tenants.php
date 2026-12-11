@@ -220,14 +220,17 @@ class Tenants extends BaseController
     private function saveBrandingUploads(int $tenantId): array
     {
         $saved = [];
-        $directory = rtrim(FCPATH, '/\\') . '/uploads/tenants/' . $tenantId;
+        $directory = rtrim(WRITEPATH, '/\\') . '/uploads/tenants/' . $tenantId;
         foreach (['logo' => 'logo_path', 'letterhead' => 'letterhead_path'] as $field => $column) {
             $file = $this->request->getFile($field);
             if (!$file || $file->getError() === UPLOAD_ERR_NO_FILE || !$file->isValid()) continue;
             $image = @getimagesize($file->getTempName());
             $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$image['mime'] ?? ''] ?? null;
             if (!$extension) continue;
-            if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) continue;
+            if (!is_dir($directory) && !@mkdir($directory, 0775, true) && !is_dir($directory)) {
+                log_message('error', 'Could not create tenant branding directory: {directory}', ['directory' => $directory]);
+                continue;
+            }
             $name = $field . '-' . bin2hex(random_bytes(12)) . '.' . $extension;
             if ($file->move($directory, $name)) $saved[$column] = 'uploads/tenants/' . $tenantId . '/' . $name;
         }
@@ -237,8 +240,13 @@ class Tenants extends BaseController
     private function removeTenantBrandingFile(?string $path): void
     {
         if (!$path || !str_starts_with($path, 'uploads/tenants/')) return;
-        $fullPath = rtrim(FCPATH, '/\\') . '/' . $path;
-        if (is_file($fullPath)) @unlink($fullPath);
+        foreach ([WRITEPATH, FCPATH] as $root) {
+            $fullPath = rtrim($root, '/\\') . '/' . $path;
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+                return;
+            }
+        }
     }
 
     // Change tenant status

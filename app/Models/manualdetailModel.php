@@ -1,8 +1,8 @@
 <?php
 namespace App\Models;
-use CodeIgniter\Model;
+use App\Models\AuditableModel;
 
-class ManualdetailModel extends Model
+class ManualdetailModel extends AuditableModel
 {
     protected $table = 'manual_detail';
     protected $primaryKey = 'id';

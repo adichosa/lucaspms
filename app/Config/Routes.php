@@ -22,7 +22,9 @@ $routes->post('/billing/paypal/cancel', 'SubscriptionPayments::cancelPayPal', ['
 $routes->post('/webhooks/paymongo', 'SubscriptionWebhooks::paymongo');
 $routes->post('/webhooks/paypal', 'SubscriptionWebhooks::paypal');
 $routes->get('/login/arrtojson', 'Login::arr_to_json');
-$routes->get('/admin/login-logs', 'LoginLogs::index', ['filter' => 'auth']);
+$routes->get('/admin/login-logs', 'LoginLogs::index', ['filter' => 'auditadmin']);
+$routes->get('/tenant-branding/logo', 'TenantBranding::logo', ['filter' => 'auth']);
+$routes->get('/tenant-branding/letterhead', 'TenantBranding::letterhead', ['filter' => 'auth']);
 
 $routes->group('suppliers', ['filter' => 'auth'],function ($routes) {
     $routes->get('/', 'Suppliers::index');
@@ -398,6 +400,7 @@ $routes->group('misc-cost', ['filter' => 'auth'],function ($routes) {
 $routes->group('settings', ['filter' => 'auth'],function ($routes) {
     $routes->get('/', 'Settings::index');
     $routes->post('saveforms/', 'Settings::saveForms');
+    $routes->post('save-tenant', 'Settings::saveTenant');
 });
 
 

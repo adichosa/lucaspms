@@ -5,7 +5,7 @@ $sidebarTenant = $sidebarTenantId > 0
     : null;
 $sidebarBrandName = $sidebarTenant['company_name'] ?? 'LucasPMS Beta 1.0';
 $sidebarBrandLogo = !empty($sidebarTenant['logo_path'])
-    ? base_url('public/' . $sidebarTenant['logo_path'])
+    ? base_url('tenant-branding/logo')
     : base_url('public/images/jvc-logo.png');
 ?>
 <!--begin::Sidebar-->
@@ -22,7 +22,11 @@ $sidebarBrandLogo = !empty($sidebarTenant['logo_path'])
             />
             <!--end::Brand Image-->
             <!--begin::Brand Text-->
-            <span class="brand-text fw-light"><?= esc($sidebarBrandName) ?></span>
+            <span
+              class="brand-text fw-light text-truncate d-inline-block align-middle"
+              title="<?= esc($sidebarBrandName) ?>"
+              style="max-width: calc(100% - 3.5rem);"
+            ><?= esc($sidebarBrandName) ?></span>
             <!--end::Brand Text-->
           </a>
           <!--end::Brand Link-->

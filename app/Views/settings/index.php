@@ -39,18 +39,67 @@
 
                             <div class="tab-content">
                                 <div class="tab-pane fade show active" id="general">
-                                    <div class="tab-pane fade show active" id="general">
-                                        <div class="container-fluid pt-5">
-                                            <div class="row">
+                                    <div class="container-fluid pt-4">
+                                        <?php if (session()->getFlashdata('success')): ?>
+                                            <div class="alert alert-success"><?= esc(session()->getFlashdata('success')) ?></div>
+                                        <?php endif; ?>
+                                        <?php if (session()->getFlashdata('error')): ?>
+                                            <div class="alert alert-danger"><?= esc(session()->getFlashdata('error')) ?></div>
+                                        <?php endif; ?>
+                                        <?php foreach ((array) (session()->getFlashdata('errors') ?? []) as $error): ?>
+                                            <div class="alert alert-danger"><?= esc($error) ?></div>
+                                        <?php endforeach; ?>
 
-                                                <div class="col-12 col-md-12">
-                                                    <!-- <div class="form-group">
-                                                        <label>Form Name</label>
-                                                        <input type="text" class="form-control" value="JO" readonly>
-                                                    </div> -->
+                                        <?php if (!empty($canEditTenant)): ?>
+                                            <form action="<?= base_url('settings/save-tenant') ?>" method="post" enctype="multipart/form-data">
+                                                <?= csrf_field() ?>
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label for="company_name" class="form-label">Workspace name</label>
+                                                        <input id="company_name" name="company_name" class="form-control" maxlength="150" required value="<?= esc(old('company_name', $tenant['company_name'] ?? '')) ?>">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="tenant_email" class="form-label">Email</label>
+                                                        <input id="tenant_email" type="email" name="email" class="form-control" maxlength="100" value="<?= esc(old('email', $tenant['email'] ?? '')) ?>">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="contact_number" class="form-label">Contact number</label>
+                                                        <input id="contact_number" name="contact_number" class="form-control" maxlength="30" value="<?= esc(old('contact_number', $tenant['contact_number'] ?? '')) ?>">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="address" class="form-label">Address</label>
+                                                        <textarea id="address" name="address" class="form-control" rows="2" maxlength="500"><?= esc(old('address', $tenant['address'] ?? '')) ?></textarea>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="tenant_logo" class="form-label">Workspace logo</label>
+                                                        <input id="tenant_logo" type="file" name="logo" class="form-control" accept="image/jpeg,image/png,image/webp">
+                                                        <div class="form-text">JPEG, PNG, or WebP; up to 1 MB. Leave blank to keep the current logo.</div>
+                                                        <?php if (!empty($tenant['logo_path'])): ?>
+                                                            <img class="mt-2 border rounded p-1" src="<?= esc(base_url('tenant-branding/logo?v=' . rawurlencode($tenant['logo_path']))) ?>" alt="Current workspace logo" style="max-width:160px;max-height:90px;object-fit:contain">
+                                                        <?php endif; ?>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="tenant_letterhead" class="form-label">Report letterhead</label>
+                                                        <input id="tenant_letterhead" type="file" name="letterhead" class="form-control" accept="image/jpeg,image/png,image/webp">
+                                                        <div class="form-text">JPEG, PNG, or WebP; up to 3 MB. Recommended dimensions: 800×120 to 2400×600 px.</div>
+                                                        <?php if (!empty($tenant['letterhead_path'])): ?>
+                                                            <img class="mt-2 border rounded p-1" src="<?= esc(base_url('tenant-branding/letterhead?v=' . rawurlencode($tenant['letterhead_path']))) ?>" alt="Current report letterhead" style="max-width:100%;max-height:100px;object-fit:contain">
+                                                        <?php endif; ?>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <button type="submit" class="btn btn-primary">Save workspace information</button>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </div>
+                                            </form>
+                                        <?php else: ?>
+                                            <p class="text-muted">Only the tenant administrator can change workspace information.</p>
+                                            <dl class="row">
+                                                <dt class="col-sm-3">Workspace</dt><dd class="col-sm-9"><?= esc($tenant['company_name'] ?? '') ?></dd>
+                                                <dt class="col-sm-3">Email</dt><dd class="col-sm-9"><?= esc($tenant['email'] ?? '') ?></dd>
+                                                <dt class="col-sm-3">Contact number</dt><dd class="col-sm-9"><?= esc($tenant['contact_number'] ?? '') ?></dd>
+                                                <dt class="col-sm-3">Address</dt><dd class="col-sm-9"><?= esc($tenant['address'] ?? '') ?></dd>
+                                            </dl>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
 
