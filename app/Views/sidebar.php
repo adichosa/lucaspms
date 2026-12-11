@@ -1,3 +1,13 @@
+<?php
+$sidebarTenantId = (int) (session()->get('active_tenant_id') ?: session()->get('tenant_id'));
+$sidebarTenant = $sidebarTenantId > 0
+    ? \Config\Database::connect()->table('tenants')->select('company_name, logo_path')->where('id', $sidebarTenantId)->get()->getRowArray()
+    : null;
+$sidebarBrandName = $sidebarTenant['company_name'] ?? 'LucasPMS Beta 1.0';
+$sidebarBrandLogo = !empty($sidebarTenant['logo_path'])
+    ? base_url('public/' . $sidebarTenant['logo_path'])
+    : base_url('public/images/jvc-logo.png');
+?>
 <!--begin::Sidebar-->
       <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
         <!--begin::Sidebar Brand-->
@@ -6,13 +16,13 @@
           <a href="#" class="brand-link">
             <!--begin::Brand Image-->
             <img
-              src="<?=base_url('public/images/jvc-logo.png')?>"
-              alt="JVC Tough Core"
+              src="<?= esc($sidebarBrandLogo) ?>"
+              alt="<?= esc($sidebarBrandName) ?>"
               class="brand-image opacity-75 shadow"
             />
             <!--end::Brand Image-->
             <!--begin::Brand Text-->
-            <span class="brand-text fw-light">LucasPMS Beta 1.0</span>
+            <span class="brand-text fw-light"><?= esc($sidebarBrandName) ?></span>
             <!--end::Brand Text-->
           </a>
           <!--end::Brand Link-->
@@ -295,6 +305,12 @@
                     <i class="nav-icon bi bi-gear"></i>
                     <p>Settings</p>
                     </a>                    
+                </li>
+                <li class="nav-item">
+                    <a href="<?=base_url('billing')?>" class="nav-link <?=($page_name=='Subscription & Billing')?'active':''?>">
+                    <i class="nav-icon bi bi-credit-card"></i>
+                    <p>Subscription &amp; Billing</p>
+                    </a>
                 </li>
                 
             </ul>

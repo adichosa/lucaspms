@@ -282,7 +282,7 @@
 
 
     <br />
-    <button type="submit" class="btn btn-success btnSave <?=GotAccess('RS',1,0,0)?>">Save</button>
+    <button type="submit" form="projForm" class="btn btn-success btnSave <?=GotAccess('RS',1,0,0)?>">Save</button>
     <a href="<?= base_url('projects') ?>" class="btn btn-secondary">Cancel</a>
 
     <?=view("projects/modals",[])?>
@@ -599,8 +599,9 @@
             $('#rcd').val(rcd);
         });
 
-        $('.btnSave').on('click', function() 
+        $('#projForm').on('submit', function(e)
         {
+            e.preventDefault();
             console.log('Save button pressed!');
 
 
@@ -630,10 +631,14 @@
             console.log('project',project);
             // return;
 
+            const $saveButton = $('.btnSave');
+            $saveButton.prop('disabled', true).text('Saving...');
+
             $.ajax({
             url: "<?= base_url('projects/update/'.$project['id']); ?>",
             method: "POST",
             contentType: "application/json",
+            dataType: "json",
             data: JSON.stringify(project),
             success: function(res) {
 
@@ -648,8 +653,15 @@
 
 
                 } else {
-                    alert('Save failed.');
+                    alert(res.message || 'Save failed.');
                 }
+            },
+            error: function(xhr) {
+                const message = xhr.responseJSON?.message || 'Unable to save this project.';
+                alert(message);
+            },
+            complete: function() {
+                $saveButton.prop('disabled', false).text('Save');
             }
             });
 

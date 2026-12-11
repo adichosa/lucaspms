@@ -2,7 +2,7 @@
 <?= $this->extend('main') ?>
 <?= $this->section('content') ?>
 
-<div class="container-fluid">
+<div class="container-fluid module-list-page">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>

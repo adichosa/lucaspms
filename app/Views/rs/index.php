@@ -1,5 +1,13 @@
 <?= $this->extend('main') ?>
 <?= $this->section('content') ?>
+<div class="module-list-page">
+    <div class="module-list-heading">
+        <div>
+            <h2><?= esc($title ?? $page_name ?? 'Records') ?></h2>
+            <p>Search and manage records for your workspace.</p>
+        </div>
+    </div>
+
         
     <?php if (session()->getFlashdata('success')): ?>
         <div class="alert alert-success"><?= session()->getFlashdata('success') ?></div>
@@ -154,6 +162,7 @@
     <?php endif;?>
 <?php }?>
 
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

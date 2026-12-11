@@ -128,11 +128,12 @@
               <div class="col col-md-8">
                   <div class="card h-100">
                     <div class="card-header">
-                        <h4>Monthly Project Cost Comparison</h4>
+                        <h4>Monthly Project Cost Comparison <small class="text-muted">(last 6 months)</small></h4>
                     </div>
 
                     <div class="card-body">
                         <canvas id="projectCostChart" height="100"></canvas>
+                        <p id="projectCostEmpty" class="text-muted text-center py-4 mb-0" style="display:none">No project costs recorded in the last six months.</p>
                     </div>
                   </div>
               </div>
@@ -140,13 +141,156 @@
               <div class="col col-md-4">
                 <div class="card h-100">
                   <div class="card-header">
-                      <h4>Project Cost Distribution</h4>
+                      <h4>Project Cost Distribution <small class="text-muted">(all time)</small></h4>
                   </div>
 
                   <div class="card-body">
                       <canvas id="projectPieChart"></canvas>
+                      <p id="projectPieEmpty" class="text-muted text-center py-4 mb-0" style="display:none">No project costs recorded yet.</p>
                   </div>
               </div>
+              </div>
+            </div>
+
+            <div class="row mt-4">
+              <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                  <div class="card-header"><h4 class="mb-0">Action Alerts</h4></div>
+                  <div class="card-body">
+                    <?php if (empty($dashboardAlerts)): ?>
+                      <div class="alert alert-success mb-0">No budget or procurement alerts right now.</div>
+                    <?php else: ?>
+                      <?php foreach ($dashboardAlerts as $alert): ?>
+                        <div class="alert alert-<?= esc($alert['level']) ?> py-2 mb-2">
+                          <?= esc($alert['message']) ?>
+                          <a class="alert-link ms-2" href="<?= esc($alert['url']) ?>">Review</a>
+                        </div>
+                      <?php endforeach; ?>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row mt-4 g-3">
+              <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                  <div class="card-header">
+                    <h4 class="mb-0">Budget vs. Actual</h4>
+                    <small class="text-muted">Approved Budget Cost (ABC) compared with recorded actual costs.</small>
+                  </div>
+                  <div class="card-body">
+                    <div class="row mb-3">
+                      <div class="col-md-3"><strong>Budgeted active projects:</strong> <?= number_format($budgetAnalytics['budgeted_count']) ?></div>
+                      <div class="col-md-3"><strong>Total approved budget:</strong> ₱<?= number_format($budgetAnalytics['budget_total'], 2) ?></div>
+                      <div class="col-md-3"><strong>Actual cost:</strong> ₱<?= number_format($budgetAnalytics['actual_total'], 2) ?></div>
+                      <div class="col-md-3"><strong>Over budget:</strong> <?= number_format($budgetAnalytics['over_budget_count']) ?></div>
+                    </div>
+
+                    <?php if (empty($budgetAnalytics['projects'])): ?>
+                      <p class="text-muted mb-0">No active projects have an Approved Budget Cost (ABC) set.</p>
+                    <?php else: ?>
+                      <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                          <thead class="table-light">
+                            <tr><th>Project</th><th>Actual / Budget</th><th>Budget Used</th><th>Remaining</th></tr>
+                          </thead>
+                          <tbody>
+                            <?php foreach ($budgetAnalytics['projects'] as $budgetProject): ?>
+                              <?php
+                                $usedPercent = (float) $budgetProject['percentage'];
+                                $barPercent = min(100, max(0, $usedPercent));
+                                $barClass = $usedPercent >= 100 ? 'bg-danger' : ($usedPercent >= 80 ? 'bg-warning' : 'bg-success');
+                              ?>
+                              <tr>
+                                <td><a href="<?= base_url('projects/edit/' . (int) $budgetProject['id']) ?>"><?= esc($budgetProject['label']) ?></a></td>
+                                <td>₱<?= number_format($budgetProject['actual'], 2) ?> / ₱<?= number_format($budgetProject['budget'], 2) ?></td>
+                                <td style="min-width:180px">
+                                  <div class="d-flex justify-content-between small"><span><?= number_format($usedPercent, 1) ?>%</span></div>
+                                  <div class="progress" role="progressbar" aria-valuenow="<?= esc((string) $barPercent) ?>" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar <?= $barClass ?>" style="width: <?= esc((string) $barPercent) ?>%"></div>
+                                  </div>
+                                </td>
+                                <td class="<?= $budgetProject['remaining'] < 0 ? 'text-danger fw-bold' : '' ?>">₱<?= number_format($budgetProject['remaining'], 2) ?></td>
+                              </tr>
+                            <?php endforeach; ?>
+                          </tbody>
+                        </table>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row mt-4 g-3">
+              <div class="col-12 col-xl-6">
+                <div class="card border-0 shadow-sm h-100">
+                  <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Pending Requests</h4>
+                    <span class="badge text-bg-secondary"><?= number_format($procurementAnalytics['pending_rs_count']) ?> open</span>
+                  </div>
+                  <div class="card-body">
+                    <p class="text-muted small">Requests with no linked purchase order; overdue rows are shown below.</p>
+                    <?php if (empty($procurementAnalytics['overdue_rs'])): ?>
+                      <p class="text-muted mb-0">No pending requests are past their needed date.</p>
+                    <?php else: ?>
+                      <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                          <thead class="table-light"><tr><th>Request</th><th>Needed</th><th>Overdue</th></tr></thead>
+                          <tbody>
+                            <?php foreach ($procurementAnalytics['overdue_rs'] as $request): ?>
+                              <tr>
+                                <td><?= esc($request['rs_no'] ?: ('#' . $request['id'])) ?></td>
+                                <td><?= esc($request['date_needed']) ?></td>
+                                <td class="text-danger fw-bold"><?= number_format((int) $request['days_overdue']) ?> days</td>
+                              </tr>
+                            <?php endforeach; ?>
+                          </tbody>
+                        </table>
+                      </div>
+                    <?php endif; ?>
+                    <a href="<?= base_url('rs/') ?>" class="btn btn-sm btn-outline-primary mt-3">View requests</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-xl-6">
+                <div class="card border-0 shadow-sm h-100">
+                  <div class="card-header"><h4 class="mb-0">Open Purchase Orders</h4></div>
+                  <div class="card-body">
+                    <p class="text-muted small">Unreceived quantities and their estimated value, ordered by delivery urgency.</p>
+                    <?php if (empty($procurementAnalytics['open_pos'])): ?>
+                      <p class="text-muted mb-0">No purchase orders have outstanding quantities.</p>
+                    <?php else: ?>
+                      <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                          <thead class="table-light"><tr><th>PO / Supplier</th><th>Delivery</th><th>Open Qty</th><th>Est. Value</th></tr></thead>
+                          <tbody>
+                            <?php foreach ($procurementAnalytics['open_pos'] as $purchaseOrder): ?>
+                              <tr>
+                                <td><?= esc($purchaseOrder['po_no']) ?><br><small class="text-muted"><?= esc($purchaseOrder['supplier_name'] ?? '—') ?></small></td>
+                                <td>
+                                  <?php if (!empty($purchaseOrder['delivery_date'])): ?>
+                                    <?= esc($purchaseOrder['delivery_date']) ?><br>
+                                    <small class="<?= (int) $purchaseOrder['aging_days'] > 0 ? 'text-danger' : 'text-muted' ?>">
+                                      <?= (int) $purchaseOrder['aging_days'] > 0 ? number_format((int) $purchaseOrder['aging_days']) . ' days overdue' : 'Not overdue' ?>
+                                    </small>
+                                  <?php else: ?>
+                                    <small class="text-muted"><?= number_format(max(0, (int) $purchaseOrder['aging_days'])) ?> days open</small>
+                                  <?php endif; ?>
+                                </td>
+                                <td><?= number_format((float) $purchaseOrder['open_qty'], 2) ?></td>
+                                <td>₱<?= number_format((float) $purchaseOrder['open_amount'], 2) ?></td>
+                              </tr>
+                            <?php endforeach; ?>
+                          </tbody>
+                        </table>
+                      </div>
+                    <?php endif; ?>
+                    <a href="<?= base_url('po/') ?>" class="btn btn-sm btn-outline-primary mt-3">View purchase orders</a>
+                  </div>
+                </div>
               </div>
             </div>
             
@@ -154,107 +298,80 @@
 <?= $this->section('scripts') ?>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-const ctx = document.getElementById('projectCostChart');
+const projectMonths = <?= json_encode($projects['months'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+const projectDatasets = <?= json_encode($projects['datasets'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+const projectDistribution = <?= json_encode($projects['distribution'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+const chartColors = ['#36A2EB', '#FF6384', '#4BC0C0', '#FF9F40', '#9966FF', '#7BC950', '#E6B422', '#7A8793'];
 
-new Chart(ctx, {
+if (projectDatasets.length) {
+new Chart(document.getElementById('projectCostChart'), {
     type: 'line',
     data: {
-        labels: <?= json_encode($projects['months']) ?>,
-        datasets: [
-            {
-                label: 'Villamonte Gym',
-                data: <?= json_encode($projects['villamonteGym']) ?>,
-                borderWidth: 3,
-                tension: .3
-            },
-            {
-                label: '6310OG52',
-                data: <?= json_encode($projects['project6310OG52']) ?>,
-                borderWidth: 3,
-                tension: .3
-            }
-        ]
+        labels: projectMonths,
+        datasets: projectDatasets.map((dataset, index) => ({
+            ...dataset,
+            borderColor: chartColors[index % chartColors.length],
+            backgroundColor: chartColors[index % chartColors.length],
+            borderWidth: 3,
+            tension: .3,
+            fill: false
+        }))
     },
     options: {
         responsive: true,
-        interaction: {
-            mode: 'index',
-            intersect: false
-        },
+        interaction: { mode: 'index', intersect: false },
         plugins: {
-            title: {
-                display: true,
-                text: 'Project Cost (Jan - Jun)'
-            },
+            legend: { position: 'bottom' },
             tooltip: {
                 callbacks: {
-                    label: function(context) {
-                        return context.dataset.label + ': ₱' +
-                            Number(context.raw).toLocaleString();
-                    }
+                    label: context => context.dataset.label + ': ₱' + Number(context.raw).toLocaleString()
                 }
             }
         },
         scales: {
             y: {
                 beginAtZero: true,
-                ticks: {
-                    callback: function(value) {
-                        return '₱' + Number(value).toLocaleString();
-                    }
-                }
+                ticks: { callback: value => '₱' + Number(value).toLocaleString() }
             }
         }
     }
 });
+} else {
+    document.getElementById('projectCostChart').style.display = 'none';
+    document.getElementById('projectCostEmpty').style.display = 'block';
+}
 
-
-const ctx2 = document.getElementById('projectPieChart');
-
-new Chart(ctx2, {
+if (projectDistribution.labels.length) {
+new Chart(document.getElementById('projectPieChart'), {
     type: 'pie',
     data: {
-        labels: [
-            'Villamonte Gym',
-            '6310OG52'
-        ],
+        labels: projectDistribution.labels,
         datasets: [{
-            data: [
-                17200000,
-                12700000
-            ],
-            backgroundColor: [
-                '#36A2EB',
-                '#FF6384'
-            ],
+            data: projectDistribution.values,
+            backgroundColor: projectDistribution.labels.map((_, index) => chartColors[index % chartColors.length]),
             borderWidth: 1
         }]
     },
     options: {
         responsive: true,
         plugins: {
-            title: {
-                display: true,
-                text: 'Project Cost Distribution'
-            },
-            legend: {
-                position: 'bottom'
-            },
+            legend: { position: 'bottom' },
             tooltip: {
                 callbacks: {
                     label: function(context) {
-                        let value = context.raw;
-                        let total = context.dataset.data.reduce((a, b) => a + b, 0);
-                        let percentage = ((value / total) * 100).toFixed(1);
-
-                        return context.label + ': ₱' +
-                            value.toLocaleString() +
-                            ' (' + percentage + '%)';
+                        const value = Number(context.raw || 0);
+                        const total = context.dataset.data.reduce((sum, amount) => sum + Number(amount || 0), 0);
+                        const percentage = total ? ((value / total) * 100).toFixed(1) : '0.0';
+                        return context.label + ': ₱' + value.toLocaleString() + ' (' + percentage + '%)';
                     }
                 }
             }
         }
     }
 });
+} else {
+    document.getElementById('projectPieChart').style.display = 'none';
+    document.getElementById('projectPieEmpty').style.display = 'block';
+}
 </script>
 <?= $this->endSection() ?>

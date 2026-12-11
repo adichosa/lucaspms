@@ -9,6 +9,7 @@ $routes->get('/login', 'Login::index');
 $routes->post('/login/auth', 'Login::auth');
 $routes->get('/login/hash', 'Login::test');
 $routes->get('/logout', 'Login::logout');
+$routes->get('/billing', 'Billing::index', ['filter' => 'auth']);
 $routes->get('/login/arrtojson', 'Login::arr_to_json');
 $routes->get('/admin/login-logs', 'LoginLogs::index', ['filter' => 'auth']);
 

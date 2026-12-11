@@ -2,7 +2,7 @@
 <?= $this->extend('main') ?>
 <?= $this->section('content') ?>
 
-<div class="container-fluid py-4">
+<div class="container-fluid py-4 module-list-page">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -42,7 +42,8 @@
                             <th>Company Code</th>
                             <th>Email</th>
                             <th>Contact</th>
-                            <th>Status</th>
+                            <th>Tenant Status</th>
+                            <th>Plan / Subscription</th>
                             <th width="160">Action</th>
                         </tr>
                     </thead>
@@ -78,6 +79,18 @@
                                         <span class="badge bg-<?= $statusClass ?>">
                                             <?= esc(ucfirst($tenant['status'])) ?>
                                         </span>
+                                    </td>
+
+                                    <td>
+                                        <strong><?= esc($tenant['subscription_plan'] ?? 'Legacy') ?></strong><br>
+                                        <small class="text-muted">
+                                            <?= esc(ucwords(str_replace('_', ' ', $tenant['subscription_status'] ?? 'active'))) ?>
+                                            <?php if (!empty($tenant['subscription_expires_at'])): ?>
+                                                · through <?= esc($tenant['subscription_expires_at']) ?>
+                                            <?php else: ?>
+                                                · no expiry
+                                            <?php endif; ?>
+                                        </small>
                                     </td>
 
                                     <td>
@@ -126,7 +139,7 @@
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">
+                                <td colspan="8" class="text-center text-muted py-4">
                                     No registered tenants found.
                                 </td>
                             </tr>

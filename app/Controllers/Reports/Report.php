@@ -179,16 +179,7 @@ class Report extends BaseController
                 ->find($value['item_id']);
         }
 
-        // Letterhead
-        $image_path = FCPATH . 'public/images/letter-head.png';
-
-        if (!is_file($image_path)) {
-            return $this->response->setStatusCode(500)->setBody('Letterhead image not found.');
-        }
-
-        $type = pathinfo($image_path, PATHINFO_EXTENSION);
-        $imageData = file_get_contents($image_path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($imageData);
+        $base64 = $this->tenantLetterhead($tenantId);
 
         // Report data
         $data = [
@@ -568,15 +559,7 @@ class Report extends BaseController
         // 10. Load letterhead
         // --------------------------------------------------
 
-        $imagePath = FCPATH . 'public/images/letter-head.png';
-
-        if (!is_file($imagePath)) {
-            throw new \RuntimeException('Letterhead image not found.');
-        }
-
-        $imageData = file_get_contents($imagePath);
-
-        $base64 = 'data:image/png;base64,' . base64_encode($imageData);
+        $base64 = $this->tenantLetterhead($tenantId);
 
         // --------------------------------------------------
         // 11. Generate PDF
@@ -776,16 +759,7 @@ class Report extends BaseController
             return $this->response->setStatusCode(403)->setBody('Invalid tenant.');
         }
 
-        // Letterhead
-        $image_path = FCPATH . 'public/images/letter-head.png';
-
-        if (!file_exists($image_path)) {
-            return $this->response->setStatusCode(404)->setBody('Letterhead image not found.');
-        }
-
-        $type = pathinfo($image_path, PATHINFO_EXTENSION);
-        $imageData = file_get_contents($image_path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($imageData);
+        $base64 = $this->tenantLetterhead($tenantId);
 
         // Get PO header
         $po = $this->poModel
@@ -965,12 +939,10 @@ class Report extends BaseController
 
     public function rir($control_no)
     {
-        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
- 
-        // Convert image to Base64
-        $type = pathinfo($image_path, PATHINFO_EXTENSION);
-        $data = file_get_contents($image_path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+        $base64 = $this->tenantLetterhead($tenantId);
 
 
         $rirs = $this->rirModel->where(['control_no'=>$control_no])->findAll();
@@ -1106,11 +1078,10 @@ class Report extends BaseController
 
     public function wrs($id)
     {
-        $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
-        
-        $type = pathinfo($image_path, PATHINFO_EXTENSION);
-        $data = file_get_contents($image_path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+        $base64 = $this->tenantLetterhead($tenantId);
 
         $wrs = $this->wrsModel->find($id);
         $wrs['requested_by'] = $this->userModel->find($wrs['requested_by']);
@@ -1237,5 +1208,22 @@ class Report extends BaseController
             ->setHeader('Content-Disposition', 'inline; filename="daily_allowance.pdf"')
             ->setBody($pdf);
     }
-    
+    private function tenantLetterhead(int $tenantId): string
+    {
+        $tenant = $tenantId > 0
+            ? \Config\Database::connect()->table('tenants')->select('letterhead_path')->where('id', $tenantId)->get()->getRowArray()
+            : null;
+        $relativePath = $tenant['letterhead_path'] ?? null;
+        $imagePath = $relativePath ? rtrim(FCPATH, '/\\') . '/' . ltrim($relativePath, '/\\') : '';
+        if (!$imagePath || !is_file($imagePath)) {
+            foreach ([rtrim(FCPATH, '/\\') . '/images/letter-head.png', rtrim(FCPATH, '/\\') . '/public/images/letter-head.png'] as $fallback) {
+                if (is_file($fallback)) { $imagePath = $fallback; break; }
+            }
+        }
+        if (!$imagePath || !is_file($imagePath)) throw new \RuntimeException('Letterhead image not found.');
+        $image = @getimagesize($imagePath);
+        $mime = $image['mime'] ?? 'image/png';
+        return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($imagePath));
+    }
+
 }

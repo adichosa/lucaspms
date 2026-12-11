@@ -385,8 +385,7 @@ class Projects extends Controller
 
             $project_id = $this->projectModel->getInsertID();
 
-            session()->set('project_id', $project_id );
-            $this->storeMaterials( $this->getValueByName($data, 'materials') );
+            $this->storeMaterials($this->getValueByName($data, 'materials'), $project_id);
 
             return $this->response->setJSON(['status' => 'success']);
         }
@@ -400,6 +399,16 @@ class Projects extends Controller
             }
         }
         return null; // return null if not found
+    }
+
+    private function parseProjectNumber($value): ?float
+    {
+        if ($value === null || trim((string) $value) === '') {
+            return 0.0;
+        }
+
+        $normalized = str_replace([',', '₱', 'PHP', 'php', ' '], '', trim((string) $value));
+        return is_numeric($normalized) ? (float) $normalized : null;
     }
 
     // public function storeMaterials($rows)
@@ -441,7 +450,7 @@ class Projects extends Controller
     //     return $this->response->setJSON(['status' => 'success']);
     // }
 
-    public function storeMaterials($rows)
+    public function storeMaterials($rows, int $projectId)
     {
         $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
@@ -452,21 +461,7 @@ class Projects extends Controller
 
         
 
-        $projectId = (int) session()->get('project_id');
-
-        log_message('error', 'STORE MATERIALS DEBUG: ' . json_encode([
-            'tenant_id_resolved' => $tenantId,
-            'project_id' => $projectId
-        ]));
-
-        log_message('error', 'PROJECT OWNERSHIP DEBUG: ' . json_encode([
-            'project_found' => !empty($project),
-            'project_tenant_id' => $project['tenant_id'] ?? null
-        ]));
-
         if ($tenantId <= 0 || $projectId <= 0) {
-            session()->remove('project_id');
-
             return $this->response->setStatusCode(403)->setJSON([
                 'status' => 'error',
                 'message' => 'Invalid tenant or project context.'
@@ -489,8 +484,6 @@ class Projects extends Controller
             ->getRowArray();
 
         if (!$project) {
-            session()->remove('project_id');
-
             return $this->response->setStatusCode(404)->setJSON([
                 'status' => 'error',
                 'message' => 'Project not found.'
@@ -505,13 +498,6 @@ class Projects extends Controller
 
                 $itemId = (int) ($row->item_id ?? 0);
 
-                log_message('error', 'ITEM VALIDATION DEBUG: ' . json_encode([
-                    'item_id' => $itemId,
-                    'tenant_id' => $tenantId,
-                    'item_found' => !empty($item),
-                    'item_tenant_id' => $item['tenant_id'] ?? null
-                ]));
-
                 if ($itemId <= 0) {
                     continue;
                 }
@@ -525,11 +511,19 @@ class Projects extends Controller
                     ->first();
 
                 if (!$item) {
-                    session()->remove('project_id');
-
                     return $this->response->setStatusCode(403)->setJSON([
                         'status' => 'error',
                         'message' => 'Invalid item or unauthorized item access.'
+                    ]);
+                }
+
+                $quantity = $this->parseProjectNumber($row->quantity ?? null);
+                $unitPrice = $this->parseProjectNumber($row->unit_price ?? null);
+                $amount = $this->parseProjectNumber($row->amount ?? null);
+                if ($quantity === null || $unitPrice === null || $amount === null) {
+                    return $this->response->setStatusCode(400)->setJSON([
+                        'status' => 'error',
+                        'message' => 'Material quantity and prices must be valid numbers.'
                     ]);
                 }
 
@@ -537,21 +531,12 @@ class Projects extends Controller
                     'tenant_id' => $tenantId,
                     'project_id' => $projectId,
                     'item_id' => $itemId,
-                    'qty' => $row->quantity ?? 0,
-                    'unit_price' => $row->unit_price ?? 0,
-                    'amount' => $row->amount ?? 0
+                    'qty' => $quantity,
+                    'unit_price' => $unitPrice,
+                    'amount' => $amount
                 ];
 
                 $materialId = (int) ($row->id ?? 0);
-
-                log_message('error', 'MATERIAL VALIDATION DEBUG: ' . json_encode([
-                    'material_id' => $materialId,
-                    'project_id' => $projectId,
-                    'tenant_id' => $tenantId,
-                    'material_found' => !empty($existingMaterial),
-                    'material_tenant_id' => $existingMaterial['tenant_id'] ?? null,
-                    'material_project_id' => $existingMaterial['project_id'] ?? null
-                ]));
 
                 if ($materialId <= 0 || ($row->id ?? null) === '—') {
 
@@ -569,8 +554,6 @@ class Projects extends Controller
                         ->first();
 
                     if (!$existingMaterial) {
-                        session()->remove('project_id');
-
                         return $this->response->setStatusCode(403)->setJSON([
                             'status' => 'error',
                             'message' => 'Unauthorized project material update.'
@@ -583,16 +566,23 @@ class Projects extends Controller
             }
 
             if (!empty($toInsert)) {
-                $this->projectmaterialModel->insertBatch($toInsert);
+                if ($this->projectmaterialModel->insertBatch($toInsert) === false) {
+                    return $this->response->setStatusCode(500)->setJSON([
+                        'status' => 'error',
+                        'message' => 'Unable to add project materials.'
+                    ]);
+                }
             }
 
             if (!empty($toUpdate)) {
-                $this->projectmaterialModel->updateBatch($toUpdate, 'id');
+                if ($this->projectmaterialModel->updateBatch($toUpdate, 'id') === false) {
+                    return $this->response->setStatusCode(500)->setJSON([
+                        'status' => 'error',
+                        'message' => 'Unable to update project materials.'
+                    ]);
+                }
             }
         }
-
-        // Remove temporary project ID
-        session()->remove('project_id');
 
         return $this->response->setJSON([
             'status' => 'success'
@@ -796,15 +786,6 @@ class Projects extends Controller
 
     public function update($id)
     {
-        log_message('error', 'PROJECT UPDATE DEBUG: ' . json_encode([
-            'project_id' => $id,
-            'is_super_admin' => session()->get('is_super_admin'),
-            'tenant_id' => session()->get('tenant_id'),
-            'active_tenant_id' => session()->get('active_tenant_id'),
-            'project_id_session' => session()->get('project_id')
-        ]));
-
-
         $id = (int) $id;
 
         $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
@@ -845,6 +826,20 @@ class Projects extends Controller
             ]);
         }
 
+        $numericFields = [];
+        foreach (['abc', 'occ', 'rcc', 'variance', 'contract_duration', 'suspension', 'time_extension', 'rcd'] as $field) {
+            $numericFields[$field] = $this->parseProjectNumber($this->getValueByName($data, $field));
+            if ($numericFields[$field] === null) {
+                return $this->response->setStatusCode(400)->setJSON([
+                    'status' => 'error',
+                    'message' => ucfirst(str_replace('_', ' ', $field)) . ' must be a valid number.'
+                ]);
+            }
+        }
+
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
         // Update project
         $res = $projectModel->update($id, [
             'code'              => $this->getValueByName($data, 'code'),
@@ -854,34 +849,47 @@ class Projects extends Controller
             'contractor_id'     => (int) $this->getValueByName($data, 'contractor'),
             'status'            => $this->getValueByName($data, 'status'),
             'project_location'  => $this->getValueByName($data, 'project_location'),
-            'abc'               => (float) $this->getValueByName($data, 'abc'),
-            'occ'               => (float) $this->getValueByName($data, 'occ'),
-            'rcc'               => (float) $this->getValueByName($data, 'rcc'),
-            'variance'          => (float) $this->getValueByName($data, 'variance'),
+            'abc'               => $numericFields['abc'],
+            'occ'               => $numericFields['occ'],
+            'rcc'               => $numericFields['rcc'],
+            'variance'          => $numericFields['variance'],
             'noa'               => $this->getValueByName($data, 'noa'),
             'ntp'               => $this->getValueByName($data, 'ntp'),
-            'contract_duration' => (float) $this->getValueByName($data, 'contract_duration'),
-            'suspension'        => (float) $this->getValueByName($data, 'suspension'),
+            'contract_duration' => $numericFields['contract_duration'],
+            'suspension'        => $numericFields['suspension'],
             'suspension_date'   => $this->getValueByName($data, 'suspension_date'),
             'resumption_date'   => $this->getValueByName($data, 'resumption_date'),
-            'time_extension'    => (float) $this->getValueByName($data, 'time_extension'),
-            'rcd'               => (float) $this->getValueByName($data, 'rcd')
+            'time_extension'    => $numericFields['time_extension'],
+            'rcd'               => $numericFields['rcd']
         ]);
 
         if (!$res) {
+            $db->transRollback();
             return $this->response->setStatusCode(500)->setJSON([
                 'status' => 'error',
                 'message' => 'Unable to update project.'
             ]);
         }
 
-        // Set project context for storeMaterials()
-        session()->set('project_id', $id);
-
-        // Save project materials
-        return $this->storeMaterials(
-            $this->getValueByName($data, 'materials')
+        $materialsResponse = $this->storeMaterials(
+            $this->getValueByName($data, 'materials'),
+            $id
         );
+        $materialsResult = json_decode($materialsResponse->getBody(), true);
+
+        if (($materialsResult['status'] ?? '') !== 'success' || !$db->transStatus()) {
+            $db->transRollback();
+            if (($materialsResult['status'] ?? '') === 'success') {
+                return $this->response->setStatusCode(500)->setJSON([
+                    'status' => 'error',
+                    'message' => 'Unable to save project materials.'
+                ]);
+            }
+            return $materialsResponse;
+        }
+
+        $db->transCommit();
+        return $materialsResponse;
     }
 
      

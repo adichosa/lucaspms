@@ -103,3 +103,159 @@
  .app-footer{
   font-size: 0.8rem !important;
  }
+
+/* Shared presentation for module list screens */
+.module-list-page {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0.25rem 0 1.25rem;
+}
+
+.module-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.module-list-heading h2 {
+  margin: 0 0 0.3rem;
+  color: #1d2939;
+  font-size: 1.65rem;
+  font-weight: 650;
+}
+
+.module-list-heading p {
+  margin: 0;
+  color: #667085;
+}
+
+.module-list-page > form {
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid #e5eaf1;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 0.15rem 0.6rem rgba(16, 24, 40, 0.04);
+}
+
+.module-list-page form .form-group {
+  margin: 0;
+}
+
+.module-list-page form .row {
+  align-items: center;
+  row-gap: 0.65rem;
+}
+
+.module-list-page .form-control,
+.module-list-page .form-select {
+  min-height: 2.5rem;
+  border-color: #d0d7e2;
+  border-radius: 0.5rem;
+}
+
+.module-list-page .form-control:focus,
+.module-list-page .form-select:focus {
+  border-color: #7aa7f7;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+}
+
+.module-list-page > .btn-primary {
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.9rem;
+  font-weight: 600;
+}
+
+.module-list-page table.table {
+  width: 100%;
+  margin-bottom: 1.1rem;
+  overflow: hidden;
+  border: 1px solid #e5eaf1;
+  border-radius: 0.75rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  box-shadow: 0 0.15rem 0.6rem rgba(16, 24, 40, 0.04);
+}
+
+.module-list-page table.table thead th {
+  padding: 0.8rem 0.75rem;
+  border-top: 0;
+  border-bottom: 1px solid #e5eaf1;
+  background: #f4f7fb;
+  color: #475467;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.module-list-page table.table tbody td {
+  padding: 0.75rem;
+  border-top: 0;
+  border-bottom: 1px solid #edf0f4;
+  color: #344054;
+  vertical-align: middle;
+}
+
+.module-list-page table.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.module-list-page table.table tbody tr:hover td {
+  background-color: #f8faff;
+}
+
+.module-list-page table.table .btn {
+  border-radius: 0.45rem;
+}
+
+.module-list-page .pagination {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 1rem 0 0;
+}
+
+.module-list-page .pagination li {
+  margin: 0;
+}
+
+.module-list-page .pagination li a {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #e1e7ef;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #344054;
+  font-size: 0.9rem;
+}
+
+.module-list-page .pagination li a:hover,
+.module-list-page .pagination li.active a {
+  border-color: #0d6efd;
+  background: #0d6efd;
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  .module-list-page {
+    padding-inline: 0.15rem;
+  }
+
+  .module-list-heading {
+    align-items: flex-start;
+  }
+
+  .module-list-page form .row > [class*="col-"] {
+    width: 100%;
+  }
+
+  .module-list-page table.table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
