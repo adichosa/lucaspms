@@ -13,16 +13,21 @@
     <?php if (session()->getFlashdata('success')): ?>
         <div class="alert alert-success"><?= session()->getFlashdata('success') ?></div>
     <?php endif; ?>
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="alert alert-danger"><?= esc(session()->getFlashdata('error')) ?></div>
+    <?php endif; ?>
         
-    <a href="<?= base_url('users/create') ?>" class="btn btn-primary mb-3">
-        <i class="fas fa-plus"></i> Add User
-    </a>
+    <?php if (!empty($canManageUsers)): ?>
+        <a href="<?= base_url('users/create') ?>" class="btn btn-primary mb-3">
+            <i class="fas fa-plus"></i> Add User
+        </a>
+    <?php endif; ?>
 
-    <?= form_open(base_url('users/search')) ?>
+    <form action="<?= base_url('users') ?>" method="get" class="mb-3">
         <div class="form-group">
             <div class="row">  
                 <div class="col col-10">     
-                    <input type="text" class="form-control" name="search" id="search" value="<?= set_value('search') ?>" placeholder="Enter username or email">
+                    <input type="text" class="form-control" name="search" id="search" value="<?= esc($search ?? '') ?>" placeholder="Enter username, name, or email">
                 </div>
                 <div class="col col-2">                    
                     <button type="submit" class="btn btn-primary">Search</button>
@@ -32,7 +37,7 @@
             </div>
         </div>
        
-    <?= form_close() ?>
+    </form>
         
     <table class="table table-bordered table-striped">
         <thead>
@@ -56,10 +61,13 @@
                     </span>
                 </td>              
                 <td>
-                    <?php if($u['role_id'] <>4){?>
-                    <a href="<?= base_url('users/edit/'.$u['id']) ?>" class="btn btn-sm btn-warning"><i class="bi bi-pencil-fill"></i></a>
-                    <a href="<?= base_url('users/delete/'.$u['id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Delete this user?')"><i class="bi bi-trash"></i></a>
-                    <?php }?>
+                    <?php if (!empty($canManageUsers) && (int) $u['role_id'] !== 4): ?>
+                    <a href="<?= base_url('users/edit/'.$u['id']) ?>" class="btn btn-sm btn-warning" aria-label="Edit user"><i class="bi bi-pencil-fill"></i></a>
+                    <form action="<?= base_url('users/delete/'.$u['id']) ?>" method="post" class="d-inline" onsubmit="return confirm('Delete this user?')">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn-sm btn-danger" aria-label="Delete user"><i class="bi bi-trash"></i></button>
+                    </form>
+                    <?php endif; ?>
                 </td>
             </tr>
         <?php endforeach; ?>

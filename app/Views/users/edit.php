@@ -160,7 +160,7 @@
 
 
     <br />
-    <button type="submit" class="btn btn-success btnSave <?=GotAccess('Manage Users',0,0,1)?>">Save</button>
+    <button type="submit" class="btn btn-success btnSave">Save</button>
     <?php if(session()->get('role_id')==1 || session()->get('role_id')==4){      ?>
         <a href="<?= base_url('users') ?>" class="btn btn-secondary">Cancel</a>
     <?php }else{?>

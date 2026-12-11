@@ -35,12 +35,26 @@ class Users extends BaseController
 
     public function index()
     {
+        $tenantId = $this->activeTenantId();
+        if ($tenantId <= 0 || !$this->hasManageUsersAccess(false)) {
+            return $this->response->setStatusCode(403)->setBody('You do not have permission to view users.');
+        }
+
         $data['title'] = 'Users List';
+        $data['canManageUsers'] = $this->hasManageUsersAccess(true);
 
         $model = new UserModel();
         $searchTerm = $this->request->getGet('search') ?? '';
 
-        $data['users'] = $model->search($searchTerm)->paginate(10);
+        $model->where('tenant_id', $tenantId)->where('is_super_admin', 0);
+        if ($searchTerm !== '') {
+            $model->groupStart()
+                ->like('username', $searchTerm)
+                ->orLike('email', $searchTerm)
+                ->orLike('fullname', $searchTerm)
+                ->groupEnd();
+        }
+        $data['users'] = $model->orderBy('fullname', 'ASC')->paginate(10);
  
         foreach ($data['users'] as $key => $value) {            
             $data['users'][$key]['role'] = $this->roleModel->find($value['role_id']);
@@ -52,12 +66,16 @@ class Users extends BaseController
 
         $page = $this->request->getGet('page') ?? 1;
         $data['page'] = $page;
+        $data['search'] = $searchTerm;
         
         return view('users/index', $data);
     }
 
     public function grant_form_edit()
     {
+        if ($this->activeTenantId() <= 0 || !$this->hasManageUsersAccess(true)) {
+            return $this->response->setStatusCode(403)->setBody('You do not have permission to change document edit access.');
+        }
         $data['title'] = 'Grant Form Edit';
 
         
@@ -71,6 +89,9 @@ class Users extends BaseController
 
     public function create()
     {     
+        if ($this->activeTenantId() <= 0 || !$this->hasManageUsersAccess(true)) {
+            return $this->response->setStatusCode(403)->setBody('You do not have permission to create users.');
+        }
         $data['title'] = 'Add User';
         $data['page_name'] = 'User';
 
@@ -82,6 +103,12 @@ class Users extends BaseController
 
     public function edit($id)
     {
+        $tenantId = $this->activeTenantId();
+        $user = $this->findTenantUser((int) $id, $tenantId);
+        $isSelf = (int) session()->get('user_id') === (int) ($user['id'] ?? 0);
+        if (!$user || $tenantId <= 0 || (!$isSelf && !$this->hasManageUsersAccess(false))) {
+            return $this->response->setStatusCode(403)->setBody('You do not have permission to edit this user.');
+        }
         if(session()->get('role_id')==1 || session()->get('role_id')==4){
             $data['title'] = 'Edit User';
         }else{
@@ -91,7 +118,7 @@ class Users extends BaseController
 
         $data['page_name'] = 'User';
 
-        $data['user']  = $this->userModel->find($id);
+        $data['user']  = $user;
         $data['roles'] = $this->roleModel->where(['special'=>0])->findAll();
         $data['forms']= $this->formModel->findAll();
 
@@ -102,29 +129,59 @@ class Users extends BaseController
 
     public function store()
     {     
-        $data=  $this->request->getJSON(); 
+        $tenantId = $this->activeTenantId();
+        if ($tenantId <= 0 || !$this->hasManageUsersAccess(true)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'msg' => 'You do not have permission to create users.']);
+        }
+        $data = $this->request->getJSON();
+        if (!is_array($data)) {
+            return $this->response->setStatusCode(400)->setJSON(['status' => 'error', 'msg' => 'Invalid user data.']);
+        }
 
         $passwrd = $this->getValueByName($data, 'passwrd');
         $verify_pass = $this->getValueByName($data, 'verify_pass');
-        $passwrd_enc = password_hash($passwrd,PASSWORD_DEFAULT);
-
-        if ($passwrd !== $verify_pass){
-            return $this->response->setJSON(['status' => 'error','msg'=>'User/s password verification failed!']);
+        if (!$passwrd || $passwrd !== $verify_pass || strlen((string) $passwrd) < 8) {
+            return $this->response->setJSON(['status' => 'error','msg'=>'Password must match confirmation and contain at least 8 characters.']);
         }
-        
-        $this->userModel->save([
-            'username' => $this->getValueByName($data, 'username'),
-            'fullname' => $this->getValueByName($data, 'fullname'),
+
+        $username = trim((string) $this->getValueByName($data, 'username'));
+        $fullname = trim((string) $this->getValueByName($data, 'fullname'));
+        $email = trim((string) $this->getValueByName($data, 'email'));
+        $roleId = (int) $this->getValueByName($data, 'role');
+        if ($username === '' || $fullname === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return $this->response->setJSON(['status' => 'error','msg'=>'Full name, username, and a valid email are required.']);
+        }
+        if ($this->usernameOrEmailExists($username, $email)) {
+            return $this->response->setJSON(['status' => 'error','msg'=>'Username or email is already in use.']);
+        }
+        if (!$this->validAssignableRole($roleId)) {
+            return $this->response->setJSON(['status' => 'error','msg'=>'Invalid role selected.']);
+        }
+        $rights = $this->validatedAccessRights($this->getValueByName($data, 'access_rights'));
+        if ($rights === null) {
+            return $this->response->setJSON(['status' => 'error','msg'=>'Invalid access rights.']);
+        }
+        $status = $this->getValueByName($data, 'status');
+        if (!in_array($status, ['active', 'inactive'], true)) {
+            return $this->response->setJSON(['status' => 'error','msg'=>'Invalid user status.']);
+        }
+
+        $this->userModel->insert([
+            'username' => $username,
+            'fullname' => $fullname,
             'name_suffix' => $this->getValueByName($data, 'name_suffix'),
             'title_prefix' => $this->getValueByName($data, 'title_prefix'),
             'title_suffix' => $this->getValueByName($data, 'title_suffix'),
             'position' => $this->getValueByName($data, 'position'),
-            'email'    => $this->getValueByName($data, 'email'),
-            'password' => $passwrd_enc,
-            'extra' => $passwrd_enc,
-            'role_id'  => $this->getValueByName($data, 'role'),
-            'status'   => $this->getValueByName($data, 'status'),
-            'access_rights'  => serialize($this->getValueByName($data, 'access_rights'))
+            'email'    => $email,
+            'password' => $passwrd,
+            'extra' => password_hash($passwrd, PASSWORD_DEFAULT),
+            'role_id'  => $roleId,
+            'status'   => $status,
+            'tenant_id' => $tenantId,
+            'is_super_admin' => 0,
+            'created_by' => session()->get('user_id'),
+            'access_rights'  => serialize($rights)
         ]);
 
         return $this->response->setJSON(['status' => 'success','msg'=>'User created successfully']);
@@ -132,9 +189,10 @@ class Users extends BaseController
 
     public function getValueByName($array, $name) 
     {
-        foreach ($array as $item) {
-            if ($item->name === $name) {
-                return $item->value;
+        foreach ((array) $array as $item) {
+            $item = (array) $item;
+            if (($item['name'] ?? null) === $name) {
+                return $item['value'] ?? null;
             }
         }
         return null; // return null if not found
@@ -142,65 +200,105 @@ class Users extends BaseController
 
     public function update($id)
     {
-        $data=  $this->request->getJSON();
+        $tenantId = $this->activeTenantId();
+        $target = $this->findTenantUser((int) $id, $tenantId);
+        $isSelf = (int) session()->get('user_id') === (int) ($target['id'] ?? 0);
+        $isManager = $this->hasManageUsersAccess(true);
+        if (!$target || $tenantId <= 0 || (!$isSelf && !$isManager)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'msg' => 'You do not have permission to update this user.']);
+        }
+        $data = $this->request->getJSON();
+        if (!is_array($data)) {
+            return $this->response->setStatusCode(400)->setJSON(['status' => 'error', 'msg' => 'Invalid user data.']);
+        }
 
         $passwrd = $this->getValueByName($data, 'passwrd');
         $verify_pass = $this->getValueByName($data, 'verify_pass');
-        $passwrd_enc = password_hash($passwrd,PASSWORD_DEFAULT);
+        if ($passwrd !== null && $passwrd !== '') {
+            if ($passwrd !== $verify_pass || strlen((string) $passwrd) < 8) {
+                return $this->response->setJSON(['status' => 'error', 'msg' => 'Password must match confirmation and contain at least 8 characters.']);
+            }
+        }
 
-        if(session()->get('role_id')==1 || session()->get('role_id')==4){     
+        $username = trim((string) $this->getValueByName($data, 'username'));
+        $fullname = trim((string) $this->getValueByName($data, 'fullname'));
+        $email = trim((string) $this->getValueByName($data, 'email'));
+        if ($username === '' || $fullname === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $this->usernameOrEmailExists($username, $email, (int) $id)) {
+            return $this->response->setJSON(['status' => 'error', 'msg' => 'Full name, username, and a unique valid email are required.']);
+        }
+
+        if ($isManager) {
+            $roleId = (int) $this->getValueByName($data, 'role');
+            if (!$this->validAssignableRole($roleId)) {
+                return $this->response->setJSON(['status' => 'error', 'msg' => 'Invalid role selected.']);
+            }
+            $rights = $this->validatedAccessRights($this->getValueByName($data, 'access_rights'));
+            if ($rights === null) {
+                return $this->response->setJSON(['status' => 'error', 'msg' => 'Invalid access rights.']);
+            }
+            $status = $this->getValueByName($data, 'status');
+            if (!in_array($status, ['active', 'inactive'], true)) {
+                return $this->response->setJSON(['status' => 'error', 'msg' => 'Invalid user status.']);
+            }
             $d = [
-                    'username' => $this->getValueByName($data, 'username'),
-                    'fullname' => $this->getValueByName($data, 'fullname'),
+                    'username' => $username,
+                    'fullname' => $fullname,
                     'name_suffix' => $this->getValueByName($data, 'name_suffix'),
                     'title_prefix' => $this->getValueByName($data, 'title_prefix'),
                     'title_suffix' => $this->getValueByName($data, 'title_suffix'),
                     'position' => $this->getValueByName($data, 'position'),
-                    'email'    => $this->getValueByName($data, 'email'),
-                    'extra'     => $passwrd_enc,
-                    'role_id'  => $this->getValueByName($data, 'role'),
-                    'status'   => $this->getValueByName($data, 'status'),
-                    'access_rights'  => serialize($this->getValueByName($data, 'access_rights'))
+                    'email'    => $email,
+                    'role_id'  => $roleId,
+                    'status'   => $status,
+                    'access_rights'  => serialize($rights)
             ];
         }else{
             $d = [
-                    'username' => $this->getValueByName($data, 'username'),
-                    'fullname' => $this->getValueByName($data, 'fullname'),
-                    'email'    => $this->getValueByName($data, 'email'),
-                    'extra'     => $passwrd_enc
-                    
-                    
+                    'username' => $username,
+                    'fullname' => $fullname,
+                    'email'    => $email
             ];
         }
 
-        if (!empty($passwrd) && $passwrd!=''){
-            $this->userModel->update($id, $d);
-        }else{
-            unset($d["extra"]);  //don't include password from saving
-            $this->userModel->update($id, $d);
+        if (!empty($passwrd)) {
+            $passwordHash = password_hash($passwrd, PASSWORD_DEFAULT);
+            $d['password'] = $passwordHash;
+            $d['extra'] = $passwordHash;
         }
+        $d['updated_by'] = session()->get('user_id');
+        $this->userModel->where('tenant_id', $tenantId)->update($id, $d);
         return $this->response->setJSON(['status' => 'success','msg'=>'User updated successfully']);
     }
 
     public function update_editable()
     {
+        $tenantId = $this->activeTenantId();
+        if ($tenantId <= 0 || !$this->hasManageUsersAccess(true)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'msg' => 'You do not have permission to change document edit access.']);
+        }
         $data=  $this->request->getJSON();
         $form = $this->getValueByName($data, 'form');
         $control_no = $this->getValueByName($data, 'control_no');
         $project = $this->getValueByName($data, 'project');
         $editable = !empty($this->getValueByName($data, 'editable')) ? 1 : 0;       
 
+        $projectExists = \Config\Database::connect()->table('projects')
+            ->where('id', $project)->where('tenant_id', $tenantId)->countAllResults();
+        if (!$projectExists) {
+            return $this->response->setStatusCode(404)->setJSON(['status' => 'error', 'msg' => 'Project not found.']);
+        }
+
         
         
         if ($form == "JO"){
             $this->joModel
-                ->where(['jo_no'=>$control_no, 'project_id'=>$project])
+                ->where(['jo_no'=>$control_no, 'project_id'=>$project, 'tenant_id'=>$tenantId])
                 ->set(['editable' => $editable])
                 ->update();
 
         }else if($form == "RS"){
             $rs = $this->rsModel
-                ->where(['project_id'=>$project, "rs_no"=>$control_no])                
+                    ->where(['project_id'=>$project, "rs_no"=>$control_no, 'tenant_id'=>$tenantId])
                 ->first();
            
 
@@ -208,32 +306,34 @@ class Users extends BaseController
                 $rs = $this->rsModel
                     ->select('rs.id')
                     ->join('jo', 'jo.id=rs.jo_id', 'LEFT')
-                    ->where(['jo.project_id'=>$project, 'rs.rs_no'=>$control_no])
+                    ->where(['jo.project_id'=>$project, 'rs.rs_no'=>$control_no, 'rs.tenant_id'=>$tenantId, 'jo.tenant_id'=>$tenantId])
                     ->first();
             }
+            if (!$rs) return $this->response->setStatusCode(404)->setJSON(['status' => 'error', 'msg' => 'Requisition Slip not found.']);
             $this->rsModel
                     ->set(['editable'=>$editable])
-                    ->where(['id'=>$rs['id']])
+                    ->where(['id'=>$rs['id'], 'tenant_id'=>$tenantId])
                     ->update();
 
         }else if($form == "PO"){
             $po = $this->poModel
                 ->select('po.id')
                 ->join('rs', 'rs.id=po.rs_id', 'LEFT')
-                ->where(['rs.project_id'=>$project, 'po.po_no'=>$control_no])
+                ->where(['rs.project_id'=>$project, 'po.po_no'=>$control_no, 'po.tenant_id'=>$tenantId, 'rs.tenant_id'=>$tenantId])
                 ->first();
             if (!$po){
                 $po = $this->poModel
                     ->select('po.id')
                     ->join('rs', 'rs.id=po.rs_id', 'LEFT')
                     ->join('jo', 'jo.id=rs.jo_id', 'LEFT')
-                    ->where(['jo.project_id'=>$project, 'po.po_no'=>$control_no])
+                    ->where(['jo.project_id'=>$project, 'po.po_no'=>$control_no, 'po.tenant_id'=>$tenantId, 'rs.tenant_id'=>$tenantId, 'jo.tenant_id'=>$tenantId])
                     ->first();
             }
+            if (!$po) return $this->response->setStatusCode(404)->setJSON(['status' => 'error', 'msg' => 'Purchase Order not found.']);
 
             $this->poModel
                 ->set(['editable'=>$editable])
-                ->where(['id'=>$po['id']])
+                ->where(['id'=>$po['id'], 'tenant_id'=>$tenantId])
                 ->update();
            
         }else if($form == "RIR"){
@@ -241,7 +341,7 @@ class Users extends BaseController
                 ->select('rir.id')
                 ->join('po', 'po.id=rir.po_id', 'LEFT')
                 ->join('rs', 'rs.id=po.rs_id', 'LEFT')
-                ->where(['rs.project_id'=>$project, 'rir.control_no'=>$control_no])
+                ->where(['rs.project_id'=>$project, 'rir.control_no'=>$control_no, 'rir.tenant_id'=>$tenantId, 'po.tenant_id'=>$tenantId, 'rs.tenant_id'=>$tenantId])
                 ->first();
             if (!$rir){
                 $rir = $this->rirModel
@@ -249,19 +349,22 @@ class Users extends BaseController
                     ->join('po', 'po.id=rir.po_id', 'LEFT')
                     ->join('rs', 'rs.id=po.rs_id', 'LEFT')
                     ->join('jo', 'jo.id=rs.jo_id', 'LEFT')
-                    ->where(['jo.project_id'=>$project, 'rir.control_no'=>$control_no])
+                    ->where(['jo.project_id'=>$project, 'rir.control_no'=>$control_no, 'rir.tenant_id'=>$tenantId, 'po.tenant_id'=>$tenantId, 'rs.tenant_id'=>$tenantId, 'jo.tenant_id'=>$tenantId])
                     ->first();
             }
+            if (!$rir) return $this->response->setStatusCode(404)->setJSON(['status' => 'error', 'msg' => 'Receipt not found.']);
             $this->rirModel
                 ->set(['editable'=>$editable])
-                ->where(['id'=>$rir['id']])
+                ->where(['id'=>$rir['id'], 'tenant_id'=>$tenantId])
                 ->update();
             
         }else if($form == "WRS"){
             $r = $this->wrsModel
-                ->where(['wrs_no'=>$control_no, 'origin_project_id'=>$project])
+                ->where(['wrs_no'=>$control_no, 'origin_project_id'=>$project, 'tenant_id'=>$tenantId])
                 ->set(['editable' => $editable])
                 ->update();
+        } else {
+            return $this->response->setStatusCode(400)->setJSON(['status' => 'error', 'msg' => 'Invalid document type.']);
         }
 
                 
@@ -270,8 +373,15 @@ class Users extends BaseController
 
     public function delete($id)
     {
-        $userModel = new UserModel();
-        $userModel->delete($id);
+        $tenantId = $this->activeTenantId();
+        $user = $this->findTenantUser((int) $id, $tenantId);
+        if (!$user || $tenantId <= 0 || !$this->hasManageUsersAccess(true)) {
+            return $this->response->setStatusCode(403)->setBody('You do not have permission to delete this user.');
+        }
+        if ((int) $user['id'] === (int) session()->get('user_id') || (int) $user['role_id'] === 4) {
+            return redirect()->to('/users')->with('error', 'This account cannot be deleted here.');
+        }
+        $this->userModel->where('tenant_id', $tenantId)->delete($id);
 
         return redirect()->to('/users')->with('success', 'User deleted successfully');
     }
@@ -323,25 +433,79 @@ class Users extends BaseController
     public function getWorkers()
     {
         $search = $this->request->getVar('search');
-        $userModel = new userModel();
+        $tenantId = $this->activeTenantId();
+        if ($tenantId <= 0) return $this->response->setJSON(['results' => []]);
 
-        if ($search) {
-            $data = $this->userModel
-            ->select('id, fullname as text')            
-            ->like('status', 'active')
-            ->like('role_id', '5')            
-            ->orderBy('text', 'ASC')
-            ->findAll();
-        } else {
-            $data = $this->userModel
-            ->select('id, fullname as text')            
-            ->like('status', 'active')
-            ->like('role_id', '5')      
-            ->orderBy('text', 'ASC')
-            ->findAll();
+        $builder = $this->userModel
+            ->select('id, fullname as text')
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'active')
+            ->where('role_id', 5);
+        if ($search !== null && $search !== '') {
+            $builder->like('fullname', $search);
         }
+        $data = $builder->orderBy('fullname', 'ASC')->findAll(100);
 
         // Return JSON
         return $this->response->setJSON(['results'=>$data]);
+    }
+
+    private function activeTenantId(): int
+    {
+        return (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+    }
+
+    private function hasManageUsersAccess(bool $write): bool
+    {
+        if (in_array((int) session()->get('role_id'), [1, 4], true)) return true;
+        $rights = session()->get('access_rights');
+        if (is_string($rights)) $rights = @unserialize($rights, ['allowed_classes' => false]);
+        if (!is_array($rights)) return false;
+        foreach ($rights as $right) {
+            $right = (array) $right;
+            if (($right['form'] ?? '') !== 'Manage Users') continue;
+            return $write
+                ? ($right['access_right'] ?? '') === 'read/write'
+                : in_array($right['access_right'] ?? '', ['read', 'read/write'], true);
+        }
+        return false;
+    }
+
+    private function findTenantUser(int $userId, int $tenantId): ?array
+    {
+        if ($tenantId <= 0 || $userId <= 0) return null;
+        return $this->userModel->where('tenant_id', $tenantId)->where('is_super_admin', 0)->find($userId) ?: null;
+    }
+
+    private function usernameOrEmailExists(string $username, string $email, int $exceptId = 0): bool
+    {
+        $builder = \Config\Database::connect()->table('users')->groupStart()
+            ->where('username', $username)->orWhere('email', $email)->groupEnd();
+        if ($exceptId > 0) $builder->where('id !=', $exceptId);
+        return $builder->countAllResults() > 0;
+    }
+
+    private function validAssignableRole(int $roleId): bool
+    {
+        return $roleId > 0 && \Config\Database::connect()->table('roles')
+            ->where('id', $roleId)->where('special', 0)->countAllResults() > 0;
+    }
+
+    private function validatedAccessRights($rights): ?array
+    {
+        if (!is_array($rights)) return null;
+        $forms = array_column($this->formModel->findAll(), 'name');
+        $permissions = ['none', 'read', 'read/write'];
+        $validated = [];
+        foreach ($rights as $right) {
+            $right = (array) $right;
+            $form = trim((string) ($right['form'] ?? ''));
+            $permission = $right['access_right'] ?? 'none';
+            if (!in_array($form, $forms, true) || !in_array($permission, $permissions, true)) return null;
+            $validated[] = (object) ['form' => $form, 'access_right' => $permission];
+        }
+        return $validated;
     }
 }
