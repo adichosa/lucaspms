@@ -7,5 +7,5 @@ class ProductModel extends Model
 {
     protected $table = 'products';
     protected $primaryKey = 'id';
-    protected $allowedFields = ['name', 'price', 'quantity', 'category_id'];
+    protected $allowedFields = ['name', 'price', 'quantity', 'category_id', 'tenant_id'];
 }

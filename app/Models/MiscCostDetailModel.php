@@ -9,7 +9,7 @@ class MiscCostDetailModel extends Model
     protected $table = 'misc_cost_detail';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'misc_cost_id','particular','amount','remarks',
+        'misc_cost_id','particular','amount','remarks','tenant_id',
         
     ];
 

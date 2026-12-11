@@ -10,18 +10,28 @@ class MiscCostModel extends Model
     protected $primaryKey = 'id';
     protected $allowedFields = [
         'project_id','date','grand_total','approved_by', 'invoice_no',
-        'created_at','created_by','modified_at','modified_by'
+        'created_at','created_by','modified_at','modified_by','tenant_id'
     ];
 
-    public function search($searchTerm = '')
+    public function search($searchTerm = '', ?int $tenantId = null)
     {
-        if (!empty($searchTerm)) {           
+        $builder = $this->select('misc_cost.*, projects.code')
+            ->join(
+                'projects',
+                'projects.id = misc_cost.project_id AND projects.tenant_id = misc_cost.tenant_id'
+            );
 
-            return $this->select('misc_cost.*, projects.code')
-                ->join('projects','projects.id=misc_cost.project_id')
-                ->like('misc_cost.reference', $searchTerm)
-                ->orLike('projects.code',$searchTerm);   
+        if ($tenantId !== null) {
+            $builder->where('misc_cost.tenant_id', $tenantId);
         }
-        return $this; // No search term, return all records
+
+        if (!empty($searchTerm)) {
+            $builder->groupStart()
+                ->like('misc_cost.reference', $searchTerm)
+                ->orLike('projects.code', $searchTerm)
+                ->groupEnd();
+        }
+
+        return $builder;
     }
 }

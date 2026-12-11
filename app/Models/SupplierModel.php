@@ -9,18 +9,19 @@ class SupplierModel extends Model
     protected $table = 'suppliers';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'name', 'contact_person', 'email', 'phone', 'address', 'created_at','terms'
+        'name', 'contact_person', 'email', 'phone', 'address', 'created_at','terms', 'tenant_id'
     ];
 
-    public function search($searchTerm = '')
+    public function search($searchTerm = '', ?int $tenantId = null)
     {
+        if ($tenantId !== null) { $this->where('tenant_id', $tenantId); }
         if (!empty($searchTerm)) {
-            return $this->like('name', $searchTerm)
+            $this->groupStart()->like('name', $searchTerm)
                         ->orLike('contact_person', $searchTerm)
                         ->orLike('email', $searchTerm)
                         ->orLike('phone', $searchTerm)
-                        ->orLike('address', $searchTerm);
+                        ->orLike('address', $searchTerm)->groupEnd();
         }
-        return $this; // No search term, return all records
+        return $this;
     }
 }

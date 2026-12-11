@@ -8,12 +8,16 @@ class ManualdetailModel extends Model
     protected $primaryKey = 'id';
     protected $allowedFields = [
         'manual_id','qty','remarks','supplier_id',
-        'ref_no','item_id','unit_price','stockcard_detail_id'
+        'ref_no','item_id','unit_price','stockcard_detail_id','tenant_id'
     ];
 
-    public function search($field,$value)
+    public function search($field, $value, ?int $tenantId = null)
     {
-        return $this->where($field, $value)->findAll();
+        $builder = $this->where($field, $value);
+        if ($tenantId !== null) {
+            $builder->where('tenant_id', $tenantId);
+        }
+        return $builder->findAll();
         
     }
 }

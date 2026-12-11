@@ -9,7 +9,7 @@ class GasStationModel extends Model
     protected $table = 'gas_stations';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'name','description'
+        'name','description','tenant_id'
     ];
 
     // public function search($searchTerm = '')
@@ -26,12 +26,13 @@ class GasStationModel extends Model
     //     return $this; // No search term, return all records
     // }
 
-    public function search($searchTerm = '')
+    public function search($searchTerm = '', ?int $tenantId = null)
     {
+        if ($tenantId !== null) { $this->where('tenant_id', $tenantId); }
         if (!empty($searchTerm)) {
-            return $this->like('name', $searchTerm)
-                        ->orLike('description', $searchTerm);                       
+            $this->groupStart()->like('name', $searchTerm)
+                        ->orLike('description', $searchTerm)->groupEnd();
         }
-        return $this; // No search term, return all records
+        return $this;
     }
 }

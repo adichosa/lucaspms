@@ -39,42 +39,66 @@ class Boq extends Controller
 
     public function index()
     {
-        $data['title'] = 'BOQ List';
-       
-        // Load Item Model
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $searchTerm = $this->request->getGet('search');
+
         $model = new BoqModel();
 
-        // Default search term is empty
-        $searchTerm = $this->request->getGet('search') ?? '';
+        $data['boq'] = $model
+            ->search($searchTerm, $tenantId)
+            ->paginate(10);
 
-        // Paginate results, passing search term as filter
-        $data['boq'] = $model->search($searchTerm)->paginate(10);
+            // dd($data['boq']);
+
+        
         foreach ($data['boq'] as $key => $value) {
-            $data['boq'][$key]['category'] = $this->categoryModel->find($value['category_id']);
-            $data['boq'][$key]['unit'] = $this->unitModel->find($value['unit_id']);
-            $data['boq'][$key]['brand'] = $this->brandModel->find($value['brand_id']);
-            $data['boq'][$key]['model'] = $this->modelModel->find($value['model_id']);
+
+            $data['boq'][$key]['category'] = $this->categoryModel
+                ->where('tenant_id', $tenantId)
+                ->find($value['category_id']);
+
+            $data['boq'][$key]['unit'] = $this->unitModel
+                ->where('tenant_id', $tenantId)
+                ->find($value['unit_id']);
+
+            $data['boq'][$key]['brand'] = $this->brandModel
+                ->where('tenant_id', $tenantId)
+                ->find($value['brand_id']);
+
+            $data['boq'][$key]['model'] = $this->modelModel
+                ->where('tenant_id', $tenantId)
+                ->find($value['model_id']);
         }
 
-        // Pass pager
+        $data['title'] = 'BOQ List';
+        $data['page_name'] = "BOQ";
         $data['pager'] = $model->pager;
-        $data['page_name'] = 'BOQ';
-        $page = $this->request->getGet('page') ?? 1;
-        $data['page'] = $page;
-        
+        $data['page'] = $this->request->getGet('page') ?? 1;
         $data['search'] = $searchTerm;
-        
-        // Return the view with the data
+
         return view('boq/index', $data);
     }
 
+    
     public function getOptions()
     {
-        $model = new UnitModel();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        $data = $model->findAll();
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $data = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
 
         $result = [];
+
         foreach ($data as $row) {
             $result[] = [
                 'id' => $row['id'],
@@ -84,6 +108,7 @@ class Boq extends Controller
 
         return $this->response->setJSON($result);
     }
+
 
     public function test()
     {
@@ -100,57 +125,35 @@ class Boq extends Controller
 
     public function create()
     {
-        $data['title'] = 'Add BOQ';
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $data['title'] = 'Create BOQ';
         $data['page_name'] = 'BOQ';
-        $data['categories'] = $this->categoryModel->findAll();
-        $data['units'] = $this->unitModel->findAll();
-        $data['brands'] = $this->brandModel->findAll();
-        $data['models'] = $this->modelModel->findAll();
+
+        $data['categories'] = $this->categoryModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        $data['units'] = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        $data['brands'] = $this->brandModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        $data['models'] = $this->modelModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
 
         return view('boq/create', $data);
     }
 
-    //  public function inventory($warehouse_id,$product_id)
-    // {
-    //     $data['title'] = 'Item Beginning Inventory';
-    //     $data['page_name'] = 'Beginning Inventory';
-    //     $data['inventory'] = $this->inventoryModel->search_2("warehouse_id",$warehouse_id,"product_id",$product_id);
-    //     $data['inventory']['product'] = $this->itemModel->find($product_id);
-    //     $data['inventory']['warehouse'] = $this->warehouseModel->find($warehouse_id);
-    //     $data['products'] = $this->itemModel->findAll();
-    //     $data['warehouse_id'] = session()->get('warehouse_logged_in');
-
-    //     // echo '<pre><label style="font-size:10px;">';
-    //     // print_r($data['inventory']);
-    //     // echo '</label></pre>';
-    //     // die();
-
-    //     // $data['units'] = $this->unitModel->findAll();
-    //     // $data['brands'] = $this->brandModel->findAll();
-    //     // $data['models'] = $this->modelModel->findAll();
-
-    //     return view('inventories/create', $data);
-    // }
-
-    // public function inventory_store()
-    // {
-    //     // echo '<pre><label style="font-size:10px;">';
-    //     // var_dump($this->request->getPost()); die();
-    //     // echo '</label></pre>';
-
-    //     $this->inventoryModel->save([
-    //         'warehouse_id' => $this->request->getPost('warehouse_id'),          
-    //         'product_id' => $this->request->getPost('product_id'),
-    //         'movement_type' => $this->request->getPost('movement_type'),
-    //         'reference' => $this->request->getPost('reference'),
-    //         'quantity' => (int) $this->request->getPost('quantity'),
-    //         'critical_level' => (int) $this->request->getPost('critical_level'),
-            
-
-    //     ]);
-
-    //     return redirect()->to(base_url('/products'))->with('success', 'Product beginning inventory added successfully');
-    // }  
+  
     function getValueByName($array, $name) 
     {
         foreach ($array as $item) {
@@ -161,159 +164,371 @@ class Boq extends Controller
         return null; // return null if not found
     }
 
+    
     public function store()
     {
-        
-        $data=  $this->request->getJSON(); 
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $data = $this->request->getJSON(true);
+
+        $boqData = [];
+
+        foreach ($data as $field) {
+            $boqData[$field['name']] = $field['value'];
+        }
+
         $this->boqModel->save([
-            'name' => $this->getValueByName($data, 'name'),          
-            'description' => $this->getValueByName($data, 'description'),
-            'sku' => $this->getValueByName($data, 'sku'),
-            'category_id' => (int) $this->getValueByName($data, 'category'),
-            'unit_id' => (int) $this->getValueByName($data, 'unit'),
-            'model_id' => (int) $this->getValueByName($data, 'model'),
-            'brand_id' => (int) $this->getValueByName($data, 'brand'),
-            'components' => $this->getValueByName($data, 'components'),
-            'type'=>'BOQ',
-            'component_cols'=>$this->getValueByName($data, 'component_cols'),
+            'name'           => $boqData['name'] ?? '',
+            'description'    => $boqData['description'] ?? '',
+            'sku'            => $boqData['sku'] ?? '',
+            'category_id'    => $boqData['category'] ?? null,
+            'unit_id'        => $boqData['unit'] ?? null,
+            'model_id'       => !empty($boqData['model']) ? $boqData['model'] : 0,
+            'brand_id'       => !empty($boqData['brand']) ? $boqData['brand'] : 0,
+            'components'     => $boqData['components'] ?? '',
+            'type'           => 'BOQ',
+            'component_cols' => $boqData['component_cols'] ?? 0,
+            'tenant_id'      => $tenantId
         ]);
-        
-        return $this->response->setJSON(['status' => 'success']);
-    }    
+
+        return $this->response->setJSON([
+            'status' => 'success'
+        ]);
+    }
 
     public function edit($id)
     {
-        $data['title'] = 'Edit BOQ';
-        $data['boq'] = $this->itemModel->find($id);
-        $data['categories'] = $this->categoryModel->findAll();
-        $data['units'] = $this->unitModel->findAll();
-        $data['brands'] = $this->brandModel->findAll();
-        $data['models'] = $this->modelModel->findAll();
-        $data['page_name'] = 'BOQ';
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $data['boq'] = $this->boqModel
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'BOQ')
+            ->find($id);
+
+        if (!$data['boq']) {
+            return redirect()->to('/boq')
+                ->with('error', 'BOQ record not found.');
+        }
+
+        $data['categories'] = $this->categoryModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        $data['units'] = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        $data['brands'] = $this->brandModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+
+        $data['models'] = $this->modelModel
+            ->where('tenant_id', $tenantId)
+            ->findAll();
+        $data['title'] = 'BOQ';
+        $data['page_name'] = "Edit BOQ";
 
         return view('boq/edit', $data);
     }
-
+    
     public function update($id)
     {
-        
-        
-        $data=  $this->request->getJSON();
-        
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        // Verify BOQ ownership
+        $boq = $this->boqModel
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'BOQ')
+            ->find($id);
+
+        if (!$boq) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'BOQ record not found.'
+            ]);
+        }
+
+        // Read submitted data
+        $data = $this->request->getJSON(true);
+
+        $boqData = [];
+
+        foreach ($data as $field) {
+            $boqData[$field['name']] = $field['value'];
+        }
+
+        // Validate category
+        if (!$this->categoryModel
+            ->where('tenant_id', $tenantId)
+            ->find($boqData['category'] ?? 0)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid category selected.'
+            ]);
+        }
+
+        // Validate unit
+        if (!$this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->find($boqData['unit'] ?? 0)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid unit selected.'
+            ]);
+        }
+
+        // Validate optional brand
+        $brandId = !empty($boqData['brand']) ? $boqData['brand'] : 0;
+
+        if ($brandId != 0 && !$this->brandModel
+            ->where('tenant_id', $tenantId)
+            ->find($brandId)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid brand selected.'
+            ]);
+        }
+
+        // Validate optional model
+        $modelId = !empty($boqData['model']) ? $boqData['model'] : 0;
+
+        if ($modelId != 0 && !$this->modelModel
+            ->where('tenant_id', $tenantId)
+            ->find($modelId)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Invalid model selected.'
+            ]);
+        }
+
+        // Update BOQ
         $this->boqModel->update($id, [
-            'name' => $this->getValueByName($data, 'name'),          
-            'description' => $this->getValueByName($data, 'description'),
-            'sku' => $this->getValueByName($data, 'sku'),
-            'category_id' => (int) $this->getValueByName($data, 'category'),
-            'unit_id' => (int) $this->getValueByName($data, 'unit'),
-            'model_id' => (int) $this->getValueByName($data, 'model'),
-            'brand_id' => (int) $this->getValueByName($data, 'brand'),
-            'components' => $this->getValueByName($data, 'components'),
-            'type'=>'BOQ',
-            'component_cols'=>$this->getValueByName($data, 'component_cols'),
+            'name'           => $boqData['name'] ?? '',
+            'description'    => $boqData['description'] ?? '',
+            'sku'            => $boqData['sku'] ?? '',
+            'category_id'    => $boqData['category'],
+            'unit_id'        => $boqData['unit'],
+            'brand_id'       => $brandId,
+            'model_id'       => $modelId,
+            'components'     => $boqData['components'] ?? '',
+            'type'           => 'BOQ',
+            'component_cols' => $boqData['component_cols'] ?? 0,
+            'tenant_id'      => $tenantId
         ]);
 
-        return $this->response->setJSON(['status' => 'success']);
+        return $this->response->setJSON([
+            'status' => 'success'
+        ]);
     }
 
+    
     public function delete($id)
     {
-        $this->itemModel->delete($id);
-        return redirect()->to(base_url('/boq'))->with('success', 'Item deleted successfully');
-    }   
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        // Verify BOQ ownership
+        $boq = $this->boqModel
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'BOQ')
+            ->find($id);
+
+        if (!$boq) {
+            return redirect()->to('/boq')
+                ->with('error', 'BOQ record not found.');
+        }
+
+        // Delete only the BOQ belonging to the active tenant
+        $this->boqModel->delete($id);
+
+        return redirect()->to('/boq')
+            ->with('success', 'BOQ deleted successfully.');
+    }
+
     
     public function search()
     {
         return redirect()->to(base_url('/boq?search=' . $this->request->getVar('search')));
     }
 
+        
     public function fetchItems()
     {
-        $search = $this->request->getVar('search');
-        
-        if ($search) {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            ->like('name', $search)
-            ->orderBy('name', 'ASC')
-            ->findAll();
-        } else {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            ->orderBy('name', 'ASC')
-            ->findAll();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $search = $this->request->getGet('search');
+
+        $builder = $this->itemModel
+            ->select('id, description AS text')
+            ->where('tenant_id', $tenantId)
+            ->groupStart()
+                ->where('type !=', 'BOQ')
+                ->orWhere('type', null)
+            ->groupEnd();
+
+        if (!empty($search)) {
+            $builder->like('name', $search)
+                    ->orLike('description', $search);
         }
 
-        // Return JSON
-        return $this->response->setJSON(['results'=>$data]);
+        $data = $builder->findAll();
+
+        return $this->response->setJSON([
+            'results' => $data
+        ]);
     }
-
-
+    
     public function fetchItems2()
     {
-        $search = $this->request->getVar('search');
-        $itemModel = new itemModel();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        if ($search) {
-            $data = $itemModel->like('name', $search)->orderBy('name', 'ASC')->findAll();
-        } else {
-            $data = $itemModel->orderBy('name', 'ASC')->findAll();
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $search = $this->request->getGet('search');
+
+        $builder = $this->itemModel
+            ->where('tenant_id', $tenantId)
+            ->groupStart()
+                ->where('type !=', 'BOQ')
+                ->orWhere('type', null)
+            ->groupEnd();
+
+        if (!empty($search)) {
+            $builder->like('name', $search)
+                    ->orLike('description', $search);
         }
-        // Return JSON
+
+        $data = $builder->findAll();
+
         return $this->response->setJSON($data);
     }
 
+    
     public function fetchItems3()
     {
-        $search = $this->request->getVar('search');
-        $itemModel = new itemModel();
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        if ($search) {
-            $data = $itemModel->like('name', $search)->orderBy('name', 'ASC')->findAll();
-        } else {
-            $data = $itemModel->orderBy('name', 'ASC')->findAll();
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $search = $this->request->getGet('search');
+
+        $builder = $this->itemModel
+            ->where('tenant_id', $tenantId)
+            ->groupStart()
+                ->where('type !=', 'BOQ')
+                ->orWhere('type', null)
+            ->groupEnd();
+
+        if (!empty($search)) {
+            $builder->like('name', $search)
+                    ->orLike('description', $search);
         }
 
-        foreach ($data as $key => $value) {
-            $data[$key]['category'] = $this->categoryModel->find($value['category_id']);
-            $data[$key]['unit'] = $this->unitModel->find($value['unit_id']);
+        $items = $builder->findAll();
 
+        foreach ($items as $key => $item) {
+
+            $items[$key]['category'] = $this->categoryModel
+                ->where('tenant_id', $tenantId)
+                ->find($item['category_id']);
+
+            $items[$key]['unit'] = $this->unitModel
+                ->where('tenant_id', $tenantId)
+                ->find($item['unit_id']);
         }
 
-        // Return JSON
-        return $this->response->setJSON($data);
-    } 
+        return $this->response->setJSON($items);
+    }
 
+
+    
     public function fetchItems4()
     {
-        $id = $this->request->getVar('item_id');       
-        $data = $this->itemModel->find($id);
-        
-        $data['category'] = $this->categoryModel->find(@$data['category_id']);
-        $data['unit'] = $this->unitModel->find(@$data['unit_id']);
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
 
-        // Return JSON
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        $id = $this->request->getVar('item_id');
+
+        $data = $this->itemModel
+            ->where('tenant_id', $tenantId)
+            ->groupStart()
+                ->where('type !=', 'BOQ')
+                ->orWhere('type', null)
+            ->groupEnd()
+            ->find($id);
+
+        if (!$data) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'msg' => 'Item not found.'
+            ]);
+        }
+
+        $data['category'] = $this->categoryModel
+            ->where('tenant_id', $tenantId)
+            ->find($data['category_id']);
+
+        $data['unit'] = $this->unitModel
+            ->where('tenant_id', $tenantId)
+            ->find($data['unit_id']);
+
         return $this->response->setJSON($data);
     }
 
     public function fetchItems5()
     {
+        $isSuperAdmin = (int) session()->get('is_super_admin') === 1;
+
+        $tenantId = $isSuperAdmin
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
         $search = $this->request->getVar('search');
-        
+
+        $builder = $this->itemModel
+            ->select('id, description AS text')
+            ->where('tenant_id', $tenantId)
+            ->groupStart()
+                ->where('type !=', 'BOQ')
+                ->orWhere('type', null)
+            ->groupEnd();
+
         if ($search) {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            ->like('description', $search)
-            ->orderBy('description', 'ASC')
-            ->findAll();
-        } else {
-            $data = $this->itemModel
-            ->select('id, description as text')
-            ->orderBy('description', 'ASC')
-            ->findAll();
+            $builder->like('description', $search);
         }
 
-        // Return JSON
-        return $this->response->setJSON(['results'=>$data]);
-    }
+        $data = $builder
+            ->orderBy('description', 'ASC')
+            ->findAll();
+
+        return $this->response->setJSON([
+            'results' => $data
+        ]);
+    }   
 }

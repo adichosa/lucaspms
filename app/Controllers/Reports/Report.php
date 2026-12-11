@@ -46,6 +46,7 @@ class Report extends BaseController
     protected $jodetailModel;
     protected $equipmentModel;
     protected $equipmentoperatorModel;
+    protected $laborpakyawanModel;
     protected $laborpakyawandailyallowanceModel;
     protected $laborpakyawanaccomplishmentModel;
 
@@ -1163,17 +1164,39 @@ class Report extends BaseController
 
     public function labor($id)
     {
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)->setBody('Invalid tenant context.');
+        }
+
         // $image_path = "file://" . FCPATH . 'public/images/letter-head.png';
         
         // $type = pathinfo($image_path, PATHINFO_EXTENSION);
         // $data = file_get_contents($image_path);
         // $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
 
-        $lp = $this->laborpakyawanModel->find($id);
-        $lp['daily_allowance'] = $this->laborpakyawandailyallowanceModel->where('labor_pakyawan_id',$id)->findAll();
-        $lp['accomplishment'] = $this->laborpakyawanaccomplishmentModel->where('labor_pakyawan_id',$id)->findAll();
-        $lp['project'] = $this->projectModel->find($lp['project_id']);
-        $lp['pakyawan_leader'] = $this->userModel->find($lp['pakyawan_leader_id']);
+        $lp = $this->laborpakyawanModel
+            ->where('tenant_id', $tenantId)
+            ->find($id);
+        if (!$lp) {
+            return $this->response->setStatusCode(404)->setBody('Labor entry not found.');
+        }
+
+        $lp['daily_allowance'] = $this->laborpakyawandailyallowanceModel
+            ->where(['labor_pakyawan_id' => $id, 'tenant_id' => $tenantId])
+            ->findAll();
+        $lp['accomplishment'] = $this->laborpakyawanaccomplishmentModel
+            ->where(['labor_pakyawan_id' => $id, 'tenant_id' => $tenantId])
+            ->findAll();
+        $lp['project'] = $this->projectModel
+            ->where('tenant_id', $tenantId)
+            ->find($lp['project_id']);
+        $lp['pakyawan_leader'] = !empty($lp['pakyawan_leader_id'])
+            ? $this->userModel->where('tenant_id', $tenantId)->find($lp['pakyawan_leader_id'])
+            : null;
         // dd($lp);
 
         

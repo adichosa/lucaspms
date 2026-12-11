@@ -16,6 +16,7 @@ use Config\Database;
 
 class Contractors extends Controller
 {
+    use TenantContextTrait;
     protected $contractorModel;
     protected $projectModel;
     protected $laborpakyawanModel;
@@ -44,6 +45,8 @@ class Contractors extends Controller
 
     public function index()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Contractors List';
        
 
@@ -54,7 +57,7 @@ class Contractors extends Controller
         $searchTerm = $this->request->getGet('search') ?? '';
 
         // Paginate results, passing search term as filter
-        $data['contractors'] = $model->search($searchTerm)->paginate(10);
+        $data['contractors'] = $model->search($searchTerm, $tenantId)->paginate(10);
 
         // Pass pager
         $data['pager'] = $model->pager;
@@ -83,12 +86,15 @@ class Contractors extends Controller
 
     public function store()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $this->contractorModel->save([
             'name' => $this->request->getPost('name'),          
             'email' => $this->request->getPost('email'),
             'phone' => $this->request->getPost('phone'),
             'address' => $this->request->getPost('address'),
-            'contact_person' => $this->request->getPost('contact_person')
+            'contact_person' => $this->request->getPost('contact_person'),
+            'tenant_id' => $tenantId,
         ]);
 
         return redirect()->to(base_url('/contractors'))->with('success', 'Contractor added successfully');
@@ -96,11 +102,14 @@ class Contractors extends Controller
 
     public function store_modal()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->response->setStatusCode(400)->setJSON(['status' => 'error', 'message' => 'Invalid tenant context.']);
         $this->contractorModel->save([
             'name' => $this->request->getPost('name'),          
             'email' => $this->request->getPost('email'),
             'phone' => $this->request->getPost('phone'),
-            'address' => $this->request->getPost('address')
+            'address' => $this->request->getPost('address'),
+            'tenant_id' => $tenantId,
         ]);
 
         return $this->response->setJSON([
@@ -113,18 +122,21 @@ class Contractors extends Controller
 
     public function edit($id)
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Edit Contractor';
-        $data['contractor'] = $this->contractorModel->find($id);
+        $data['contractor'] = $this->contractorModel->where('tenant_id', $tenantId)->find($id);
+        if (!$data['contractor']) return redirect()->to(base_url('/contractors'))->with('error', 'Contractor not found.');
         $data['page_name'] = 'Contractor';
 
         $data['projects'] = $this->projectModel
-            ->where(['contractor_id'=>$id])
+            ->where(['contractor_id'=>$id, 'tenant_id'=>$tenantId])
             ->findAll();
 
         foreach ($data['projects'] as $key => $value) 
         {           
 
-            $project_materials = $this->projectmaterialModel->where(['project_id'=>$value['id']])->findAll();
+            $project_materials = $this->projectmaterialModel->where(['project_id'=>$value['id'], 'tenant_id'=>$tenantId])->findAll();
             
             $est_proj_mat = 0;
             foreach ($project_materials as $key2 => $value2) {
@@ -132,7 +144,7 @@ class Contractors extends Controller
             }
             $data['projects'][$key]['est_proj_mat']=$est_proj_mat;
 
-            $labor =  $this->laborpakyawanModel->where(['project_id'=>$value['id']])
+            $labor =  $this->laborpakyawanModel->where(['project_id'=>$value['id'], 'tenant_id'=>$tenantId])
                 ->orderBy('date','DESC') 
                 ->findAll();
 
@@ -145,20 +157,20 @@ class Contractors extends Controller
             $data['projects'][$key]['labor_paid']=$labor_paid;
 
             $mat_spent=0;
-            $wrs = $this->wrsModel->where(['origin_project_id'=>$value['id']])->findAll();
+            $wrs = $this->wrsModel->where(['origin_project_id'=>$value['id'], 'tenant_id'=>$tenantId])->findAll();
             
             foreach ($wrs as $key4 => $value4) {              
 
-                $wrs_detail = $this->wrsdetailModel->where(['wrs_id'=>$value4['id']])->findAll();
+                $wrs_detail = $this->wrsdetailModel->where(['wrs_id'=>$value4['id'], 'tenant_id'=>$tenantId])->findAll();
                 foreach ($wrs_detail as $key3 => $value3) {
                     // $data['project']['cost']['materials'][$i]['item'] = $this->itemModel->find($value3['item_id']);
                     // $data['project']['cost']['materials'][$i]['qty'] = $value3['qty_released'];
 
-                    $stockcard = $this->stockcardModel->where(['project_id'=>$value['id'], 'item_id'=>$value3['item_id']])->findAll();
+                    $stockcard = $this->stockcardModel->where(['project_id'=>$value['id'], 'item_id'=>$value3['item_id'], 'tenant_id'=>$tenantId])->findAll();
                     
                     //get all received item under this project to find exact price
                     $stockcard_detail = $this->stockcarddetailModel
-                        ->where(['stock_card_id'=>@$stockcard[0]['id'],'reference'=>'RIR'])                    
+                        ->where(['stock_card_id'=>@$stockcard[0]['id'],'reference'=>'RIR', 'tenant_id'=>$tenantId])
                         ->findAll();
 
                         // disp($stockcard_detail);
@@ -177,7 +189,7 @@ class Contractors extends Controller
 
             //Fetch miscellaneous cost
             $misc_cost_total=0;
-            $misc_cost = $this->misccostModel->where(['project_id'=>$value['id']])->findAll();         
+            $misc_cost = $this->misccostModel->where(['project_id'=>$value['id'], 'tenant_id'=>$tenantId])->findAll();
             foreach ($misc_cost as $key7 => $value7) {
                 $misc_cost_total+=$value7['grand_total'];
             }
@@ -202,7 +214,10 @@ class Contractors extends Controller
 
     public function update($id)
     {
-        $this->contractorModel->update($id, [
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->contractorModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/contractors'))->with('error', 'Contractor not found.');
+        $this->contractorModel->where('tenant_id', $tenantId)->update($id, [
             'name' => $this->request->getPost('name'),           
             'email' => $this->request->getPost('email'),
             'phone' => $this->request->getPost('phone'),
@@ -215,22 +230,27 @@ class Contractors extends Controller
 
     public function delete($id)
     {
-        $this->contractorModel->delete($id);
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->contractorModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/contractors'))->with('error', 'Contractor not found.');
+        $this->contractorModel->where('tenant_id', $tenantId)->delete($id);
         return redirect()->to(base_url('/contractors'))->with('success', 'Contractor deleted successfully');
     }
     
     public function populate()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $db = Database::connect();
 
         for ($i = 0; $i < 100; $i++) {
-            $sql = "INSERT INTO contractors (name, contact_person, email, phone, address, created_at) SELECT
+            $sql = "INSERT INTO contractors (name, contact_person, email, phone, address, created_at, tenant_id) SELECT
             CONCAT('Contractor ', FLOOR(RAND() * 1000)) AS name, 
             CONCAT('Contact ', FLOOR(RAND() * 100)) AS contact_person,            
             CONCAT('contact', FLOOR(RAND() * 1000), '@example.com') AS email,
             CONCAT('+1 (', FLOOR(RAND() * 10) + 100, ') ', FLOOR(RAND() * 10000000)) AS phone,
             CONCAT('Address ', FLOOR(RAND() * 100), ' Street, City, Country') AS address,
-            NOW() AS created_at FROM     (SELECT 1 FROM dual LIMIT 100) AS t;";
+            NOW() AS created_at, {$tenantId} AS tenant_id FROM     (SELECT 1 FROM dual LIMIT 100) AS t;";
 
             $db->query($sql);
 

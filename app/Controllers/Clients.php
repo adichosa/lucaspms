@@ -8,6 +8,7 @@ use Config\Database;
 
 class Clients extends Controller
 {
+    use TenantContextTrait;
     protected $clientModel;
     protected $helpers = ['form', 'url'];
 
@@ -18,6 +19,8 @@ class Clients extends Controller
 
     public function index() 
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Clients List';
        
 
@@ -28,7 +31,7 @@ class Clients extends Controller
         $searchTerm = $this->request->getGet('search') ?? '';
 
         // Paginate results, passing search term as filter
-        $data['clients'] = $model->search($searchTerm)->orderBy('name', 'ASC')->paginate(10);
+        $data['clients'] = $model->search($searchTerm, $tenantId)->orderBy('name', 'ASC')->paginate(10);
 
         // Pass pager
         $data['pager'] = $model->pager;
@@ -57,12 +60,15 @@ class Clients extends Controller
 
     public function store()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $this->clientModel->save([
             'name' => $this->request->getPost('name'),          
             'email' => $this->request->getPost('email'),
             'phone' => $this->request->getPost('phone'),
             'address' => $this->request->getPost('address'),
             'contact_person' => $this->request->getPost('contact_person'),
+            'tenant_id' => $tenantId,
         ]);
 
         return redirect()->to(base_url('/clients'))->with('success', 'Client added successfully');
@@ -70,12 +76,15 @@ class Clients extends Controller
     
     public function store_modal()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->response->setStatusCode(400)->setJSON(['status' => 'error', 'message' => 'Invalid tenant context.']);
         $this->clientModel->save([
             'name' => $this->request->getPost('name'),          
             'email' => $this->request->getPost('email'),
             'phone' => $this->request->getPost('phone'),
             'address' => $this->request->getPost('address'),
             'contact_person' => $this->request->getPost('contact_person'),
+            'tenant_id' => $tenantId,
         ]);
 
         return $this->response->setJSON([
@@ -88,8 +97,11 @@ class Clients extends Controller
 
     public function edit($id)
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Edit Client';
-        $data['client'] = $this->clientModel->find($id);
+        $data['client'] = $this->clientModel->where('tenant_id', $tenantId)->find($id);
+        if (!$data['client']) return redirect()->to(base_url('/clients'))->with('error', 'Client not found.');
         $data['page_name'] = 'Client';
         
         return view('clients/edit', $data);
@@ -97,7 +109,10 @@ class Clients extends Controller
 
     public function update($id)
     {
-        $this->clientModel->update($id, [
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->clientModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/clients'))->with('error', 'Client not found.');
+        $this->clientModel->where('tenant_id', $tenantId)->update($id, [
             'name' => $this->request->getPost('name'),           
             'email' => $this->request->getPost('email'),
             'phone' => $this->request->getPost('phone'),
@@ -110,21 +125,26 @@ class Clients extends Controller
 
     public function delete($id)
     {
-        $this->clientModel->delete($id);
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->clientModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/clients'))->with('error', 'Client not found.');
+        $this->clientModel->where('tenant_id', $tenantId)->delete($id);
         return redirect()->to(base_url('/clients'))->with('success', 'Client deleted successfully');
     }
     
     public function populate()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $db = Database::connect();
 
         for ($i = 0; $i < 100; $i++) {
-            $sql = "INSERT INTO clients (name, email, phone, address, created_at) SELECT
+            $sql = "INSERT INTO clients (name, email, phone, address, created_at, tenant_id) SELECT
             CONCAT('Client ', FLOOR(RAND() * 1000)) AS name,           
             CONCAT('contact', FLOOR(RAND() * 1000), '@example.com') AS email,
             CONCAT('+1 (', FLOOR(RAND() * 10) + 100, ') ', FLOOR(RAND() * 10000000)) AS phone,
             CONCAT('Address ', FLOOR(RAND() * 100), ' Street, City, Country') AS address,
-            NOW() AS created_at FROM     (SELECT 1 FROM dual LIMIT 100) AS t;";
+            NOW() AS created_at, {$tenantId} AS tenant_id FROM     (SELECT 1 FROM dual LIMIT 100) AS t;";
 
             $db->query($sql);
 

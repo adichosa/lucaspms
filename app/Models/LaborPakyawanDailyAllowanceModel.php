@@ -10,7 +10,7 @@ class LaborPakyawanDailyAllowanceModel extends Model
     protected $primaryKey = 'id';
     protected $allowedFields = [
         'labor_pakyawan_id','pakyaw','no_of_days','rate',
-        'ot_hours','ot_rate','ca','late'
+        'ot_hours','ot_rate','ca','late','tenant_id'
     ];
 
     public function search($searchTerm = '')

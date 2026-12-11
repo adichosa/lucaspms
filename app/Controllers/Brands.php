@@ -8,6 +8,7 @@ use Config\Database;
 
 class Brands extends Controller
 {
+    use TenantContextTrait;
     protected $brandModel;
     protected $helpers = ['form', 'url'];
 
@@ -18,6 +19,8 @@ class Brands extends Controller
 
     public function index()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Brands List';
        
 
@@ -28,7 +31,7 @@ class Brands extends Controller
         $searchTerm = $this->request->getGet('search') ?? '';
 
         // Paginate results, passing search term as filter
-        $data['brands'] = $model->search($searchTerm)->paginate(10);
+        $data['brands'] = $model->search($searchTerm, $tenantId)->paginate(10);
 
         
 
@@ -54,9 +57,12 @@ class Brands extends Controller
 
     public function store()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $this->brandModel->save([
             'name' => $this->request->getPost('name'),          
-            'description' => $this->request->getPost('description')
+            'description' => $this->request->getPost('description'),
+            'tenant_id' => $tenantId
             
         ]);
 
@@ -65,8 +71,11 @@ class Brands extends Controller
 
     public function edit($id)
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Edit Brand';
-        $data['brand'] = $this->brandModel->find($id);
+        $data['brand'] = $this->brandModel->where('tenant_id', $tenantId)->find($id);
+        if (!$data['brand']) return redirect()->to(base_url('/brands'))->with('error', 'Brand not found.');
         $data['page_name'] = 'Brand';
         
         return view('brands/edit', $data);
@@ -74,7 +83,10 @@ class Brands extends Controller
 
     public function update($id)
     {
-        $this->brandModel->update($id, [
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->brandModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/brands'))->with('error', 'Brand not found.');
+        $this->brandModel->where('tenant_id', $tenantId)->update($id, [
             'name' => $this->request->getPost('name'),           
             'description' => $this->request->getPost('description')
             
@@ -85,7 +97,10 @@ class Brands extends Controller
 
     public function delete($id)
     {
-        $this->brandModel->delete($id);
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->brandModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/brands'))->with('error', 'Brand not found.');
+        $this->brandModel->where('tenant_id', $tenantId)->delete($id);
         return redirect()->to(base_url('/brands'))->with('success', 'Brand deleted successfully');
     }
     

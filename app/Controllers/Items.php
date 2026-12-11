@@ -137,14 +137,7 @@ class Items extends Controller
         $data['products'] = $this->itemModel->findAll();
         $data['warehouse_id'] = session()->get('warehouse_logged_in');
 
-        // echo '<pre><label style="font-size:10px;">';
-        // print_r($data['inventory']);
-        // echo '</label></pre>';
-        // die();
-
-        // $data['units'] = $this->unitModel->findAll();
-        // $data['brands'] = $this->brandModel->findAll();
-        // $data['models'] = $this->modelModel->findAll();
+        
 
         return view('inventories/create', $data);
     }
@@ -688,20 +681,6 @@ class Items extends Controller
         return $this->response->setJSON($data);
     }
 
-
-    // public function fetchItems4()
-    // {
-    //     $id = $this->request->getVar('item_id');       
-    //     $data = $this->itemModel->find($id);
-        
-    //     $data['category'] = $this->categoryModel->find(@$data['category_id']);
-    //     $data['unit'] = $this->unitModel->find(@$data['unit_id']);
-
-    //     // Return JSON
-    //     return $this->response->setJSON($data);
-    // }
-
-
     public function fetchItems4()
     {
         $id = (int) $this->request->getVar('item_id');
@@ -745,40 +724,7 @@ class Items extends Controller
 
         return $this->response->setJSON($data);
     }
-
-
-    // public function fetchItems5()
-    // {
-    //     $search = $this->request->getVar('search');        
-        
-    //     if ($search) {
-    //         $data = $this->itemModel
-    //         ->select('id, description as text')
-    //             // ->groupStart()
-    //             //     ->where('type!=', 'BOQ')
-    //             //     ->orWhere('type',NULL) 
-    //             // ->groupEnd()    
-    //             ->groupStart()
-    //                 ->like('description', $search)
-    //                 ->orLike('name', $search)
-    //             ->groupEnd()             
-    //         ->orderBy('description', 'ASC')
-    //         ->findAll();
-    //     } else {
-    //         $data = $this->itemModel
-    //         ->select('id, description as text')
-    //         // ->groupStart()
-    //         //         ->where('type!=', 'BOQ')
-    //         //         ->orWhere('type',NULL) 
-    //         //     ->groupEnd()                
-    //         ->orderBy('description', 'ASC')
-    //         ->findAll();
-    //     }
-
-    //     // Return JSON
-    //     return $this->response->setJSON(['results'=>$data]);
-    // }
-
+    
     public function fetchItems5()
     {
         $search = $this->request->getVar('search');
@@ -816,39 +762,7 @@ class Items extends Controller
         return $this->response->setJSON([
             'results' => $data
         ]);
-    }
-
-    // public function fetchItems6()
-    // {
-    //     $search = $this->request->getVar('search');
-                
-    //     if ($search) {
-    //         $data = $this->itemModel
-    //         ->select('id, description as text')
-    //             // ->groupStart()
-    //                 // ->where('type', 'BOQ')
-    //                 // ->orWhere('type',NULL) 
-    //             // ->groupEnd()    
-    //             ->groupStart()
-    //                 ->like('description', $search)
-    //                 ->orLike('name', $search)
-    //             ->groupEnd()             
-    //         ->orderBy('description', 'ASC')
-    //         ->findAll();
-    //     } else {
-    //         $data = $this->itemModel
-    //         ->select('id, description as text')
-    //         // ->groupStart()
-    //                 // ->where('type', 'BOQ')
-    //                 // ->orWhere('type',NULL) 
-    //             // ->groupEnd()                
-    //         ->orderBy('description', 'ASC')
-    //         ->findAll();
-    //     }
-
-    //     // Return JSON
-    //     return $this->response->setJSON(['results'=>$data]);
-    // }
+    }    
 
     public function fetchItems6()
     {

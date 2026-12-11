@@ -12,11 +12,13 @@ class BrandModel extends Model
         'name', 'description','tenant_id'
     ];
 
-    public function search($searchTerm = '')
+    public function search($searchTerm = '', ?int $tenantId = null)
     {
+        if ($tenantId !== null) { $this->where('tenant_id', $tenantId); }
         if (!empty($searchTerm)) {
-            return $this->like('name', $searchTerm)
+            $this->groupStart()->like('name', $searchTerm)
                 ->orLike('description', $searchTerm)
+                ->groupEnd()
                 ->orderBy('name', 'ASC')
                 ->orderBy('description','ASC');                    
         }else{

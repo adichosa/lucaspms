@@ -10,6 +10,7 @@ use DateTime;
 
 class Equipments extends Controller
 {
+    use TenantContextTrait;
     protected $equipmentModel;
     protected $joModel;
     protected $helpers = ['form', 'url', 'date'];
@@ -23,6 +24,8 @@ class Equipments extends Controller
     
     public function index()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Equipments List';
        
 
@@ -33,7 +36,7 @@ class Equipments extends Controller
         $searchTerm = $this->request->getGet('search') ?? '';
 
         // Paginate results, passing search term as filter
-        $data['equipments'] = $model->search($searchTerm)->paginate(10);
+        $data['equipments'] = $model->search($searchTerm, $tenantId)->paginate(10);
         foreach ($data['equipments'] as $key => $value) {
         
             if ($value['renewable'] && !empty($value['renewal_schedule'])){
@@ -114,6 +117,10 @@ class Equipments extends Controller
 
     public function history($id)
     { 
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        $equipment = $this->equipmentModel->where('tenant_id', $tenantId)->find($id);
+        if (!$equipment) return redirect()->to(base_url('/equipments'))->with('error', 'Equipment not found.');
         $data['title'] = 'Equipment History';
         
         // Load Equipment Model
@@ -125,8 +132,8 @@ class Equipments extends Controller
         // disp($data['equipment']['jo']);
 
         // Paginate results, passing search term as filter
-        $data['equipment']['jo'] = $model->history($id,$start,$end)->paginate(10);
-        $data['equipment']['info'] = $this->equipmentModel->find($id);
+        $data['equipment']['jo'] = $model->history($id,$start,$end,$tenantId)->paginate(10);
+        $data['equipment']['info'] = $equipment;
 
         $data['pager'] = $model->pager;
         $data['id'] = $id;
@@ -147,6 +154,8 @@ class Equipments extends Controller
 
     public function store()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $this->equipmentModel->save([
             'code' => $this->request->getPost('code'),          
             'name' => $this->request->getPost('name'),
@@ -155,7 +164,8 @@ class Equipments extends Controller
             'renewable' => $this->request->getPost('renewable')?true:false, 
             'renewal_schedule' => $this->request->getPost('renewal_schedule'),
             'actual_renewal_date' => $this->request->getPost('actual_renewal_date'),
-            'created_by'                => (int) session()->get('user_id'),   
+            'created_by'                => (int) session()->get('user_id'),
+            'tenant_id' => $tenantId,
         ]);
 
         return redirect()->to(base_url('/equipments'))->with('success', 'Equipment added successfully');
@@ -163,8 +173,11 @@ class Equipments extends Controller
 
     public function edit($id)
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Edit equipment';
-        $data['equipment'] = $this->equipmentModel->find($id);
+        $data['equipment'] = $this->equipmentModel->where('tenant_id', $tenantId)->find($id);
+        if (!$data['equipment']) return redirect()->to(base_url('/equipments'))->with('error', 'Equipment not found.');
         $data['page_name'] = 'Equipment';
         
         return view('equipments/edit', $data);
@@ -172,7 +185,10 @@ class Equipments extends Controller
 
     public function update($id)
     {
-        $this->equipmentModel->update($id, [
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->equipmentModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/equipments'))->with('error', 'Equipment not found.');
+        $this->equipmentModel->where('tenant_id', $tenantId)->update($id, [
             'code' => $this->request->getPost('code'),          
             'name' => $this->request->getPost('name'),
             'plate_no' => $this->request->getPost('plate_no'),
@@ -180,7 +196,7 @@ class Equipments extends Controller
             'renewable' => $this->request->getPost('renewable')?true:false, 
             'renewal_schedule' => $this->request->getPost('renewal_schedule'),
             'actual_renewal_date' => $this->request->getPost('actual_renewal_date'),
-            'created_by'                => (int) session()->get('user_id'),  
+            'created_by'                => (int) session()->get('user_id'),
         ]);
 
         return redirect()->to(base_url('/equipments'))->with('success', 'Equipment updated successfully');
@@ -188,7 +204,10 @@ class Equipments extends Controller
 
     public function delete($id)
     {
-        $this->equipmentModel->delete($id);
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->equipmentModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/equipments'))->with('error', 'Equipment not found.');
+        $this->equipmentModel->where('tenant_id', $tenantId)->delete($id);
         return redirect()->to(base_url('/equipments'))->with('success', 'Equipment deleted successfully');
     }  
     
@@ -201,10 +220,7 @@ class Equipments extends Controller
     public function getEquipments()
     {
         $search = $this->request->getVar('search');
-
-        $tenantId = (int) session()->get('is_super_admin') === 1
-            ? (int) session()->get('active_tenant_id')
-            : (int) session()->get('tenant_id');
+        $tenantId = $this->currentTenantId();
 
         if ($tenantId <= 0) {
             return $this->response->setJSON([]);
@@ -212,14 +228,7 @@ class Equipments extends Controller
 
         $equipmentModel = new equipmentModel();
 
-        $builder = $equipmentModel
-            ->where('tenant_id', $tenantId);
-
-        if (!empty($search)) {
-            $builder->like('code', $search);
-        }
-
-        $data = $builder
+        $data = $equipmentModel->search($search ?? '', $tenantId)
             ->orderBy('code', 'ASC')
             ->findAll();
 

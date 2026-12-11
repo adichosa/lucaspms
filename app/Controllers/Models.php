@@ -8,6 +8,7 @@ use Config\Database;
 
 class Models extends Controller
 {
+    use TenantContextTrait;
     protected $modelModel;
     protected $helpers = ['form', 'url'];
 
@@ -18,6 +19,8 @@ class Models extends Controller
 
     public function index()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Models List';
        
 
@@ -28,7 +31,7 @@ class Models extends Controller
         $searchTerm = $this->request->getGet('search') ?? '';
 
         // Paginate results, passing search term as filter
-        $data['models'] = $model->search($searchTerm)->paginate(10);
+        $data['models'] = $model->search($searchTerm, $tenantId)->paginate(10);
         
 
         // Pass pager
@@ -53,9 +56,12 @@ class Models extends Controller
 
     public function store()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $this->modelModel->save([
             'name' => $this->request->getPost('name'),          
-            'description' => $this->request->getPost('description')
+            'description' => $this->request->getPost('description'),
+            'tenant_id' => $tenantId
             
         ]);
 
@@ -64,8 +70,11 @@ class Models extends Controller
 
     public function edit($id)
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Edit Model';
-        $data['model'] = $this->modelModel->find($id);
+        $data['model'] = $this->modelModel->where('tenant_id', $tenantId)->find($id);
+        if (!$data['model']) return redirect()->to(base_url('/models'))->with('error', 'Model not found.');
         $data['page_name'] = 'Model';
         
         return view('models/edit', $data);
@@ -73,7 +82,10 @@ class Models extends Controller
 
     public function update($id)
     {
-        $this->modelModel->update($id, [
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->modelModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/models'))->with('error', 'Model not found.');
+        $this->modelModel->where('tenant_id', $tenantId)->update($id, [
             'name' => $this->request->getPost('name'),           
             'description' => $this->request->getPost('description')
             
@@ -84,7 +96,10 @@ class Models extends Controller
 
     public function delete($id)
     {
-        $this->modelModel->delete($id);
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->modelModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/models'))->with('error', 'Model not found.');
+        $this->modelModel->where('tenant_id', $tenantId)->delete($id);
         return redirect()->to(base_url('/models'))->with('success', 'Model deleted successfully');
     }
     

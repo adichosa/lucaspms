@@ -467,11 +467,13 @@ $routes->group('contact', ['filter' => 'auth'],function ($routes) {
 });
 
 
-$routes->get('/products', 'Product::index');
-$routes->get('/products/fetch', 'Product::fetch');
-$routes->post('/products/saveAll', 'Product::saveAll');
-$routes->post('/products/deleteSelected', 'Product::deleteSelected');
-$routes->get('/products/categories', 'Product::fetchCategories');
+$routes->group('products', ['filter' => 'auth'], function ($routes) {
+    $routes->get('/', 'Product::index');
+    $routes->get('fetch', 'Product::fetch');
+    $routes->post('saveAll', 'Product::saveAll');
+    $routes->post('deleteSelected', 'Product::deleteSelected');
+    $routes->get('categories', 'Product::fetchCategories');
+});
 
 $routes->get('/device', 'Device::index');
 $routes->get('/test', 'Device::test');

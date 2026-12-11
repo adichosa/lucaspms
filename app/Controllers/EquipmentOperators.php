@@ -9,6 +9,7 @@ use Config\Database;
 
 class EquipmentOperators extends Controller
 {
+    use TenantContextTrait;
     protected $equipmentoperatorModel;   
     protected $helpers = ['form', 'url'];
 
@@ -20,6 +21,8 @@ class EquipmentOperators extends Controller
 
     public function index()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Equipment Operators List';
        
 
@@ -31,7 +34,7 @@ class EquipmentOperators extends Controller
         $searchTerm = $this->request->getGet('search') ?? '';
 
         // Paginate results, passing search term as filter
-        $data['equipmentoperators'] = $model->search($searchTerm)->paginate(10);
+        $data['equipmentoperators'] = $model->search($searchTerm, $tenantId)->paginate(10);
         
 
         // Pass pager
@@ -57,10 +60,13 @@ class EquipmentOperators extends Controller
 
     public function store()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $this->equipmentoperatorModel->save([
             'name' => $this->request->getPost('name'),          
             'address' => $this->request->getPost('address'),
-            'contact_no' => $this->request->getPost('contact_no')
+            'contact_no' => $this->request->getPost('contact_no'),
+            'tenant_id' => $tenantId
         ]);
 
         return redirect()->to(base_url('/equipment-operators'))->with('success', 'Equipment oeprator added successfully');
@@ -68,8 +74,11 @@ class EquipmentOperators extends Controller
 
     public function edit($id)
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Edit equipment operator';
-        $data['equipmentoperator'] = $this->equipmentoperatorModel->find($id);
+        $data['equipmentoperator'] = $this->equipmentoperatorModel->where('tenant_id', $tenantId)->find($id);
+        if (!$data['equipmentoperator']) return redirect()->to(base_url('/equipment-operators'))->with('error', 'Equipment operator not found.');
         $data['page_name'] = 'Equipment Operartor';
         
         return view('equipment-operators/edit', $data);
@@ -77,7 +86,10 @@ class EquipmentOperators extends Controller
 
     public function update($id)
     {
-        $this->equipmentoperatorModel->update($id, [
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->equipmentoperatorModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/equipment-operators'))->with('error', 'Equipment operator not found.');
+        $this->equipmentoperatorModel->where('tenant_id', $tenantId)->update($id, [
             'name' => $this->request->getPost('name'),           
             'address' => $this->request->getPost('address'),
             'contact_no' => $this->request->getPost('contact_no')
@@ -88,7 +100,10 @@ class EquipmentOperators extends Controller
 
     public function delete($id)
     {
-        $this->equipmentoperatorModel->delete($id);
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+        if (!$this->equipmentoperatorModel->where('tenant_id', $tenantId)->find($id)) return redirect()->to(base_url('/equipment-operators'))->with('error', 'Equipment operator not found.');
+        $this->equipmentoperatorModel->where('tenant_id', $tenantId)->delete($id);
         return redirect()->to(base_url('/equipment-operators'))->with('success', 'Equipment oeprator deleted successfully');
     }  
     

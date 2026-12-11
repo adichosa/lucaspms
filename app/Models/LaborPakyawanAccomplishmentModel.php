@@ -10,7 +10,7 @@ class LaborPakyawanAccomplishmentModel extends Model
     protected $primaryKey = 'id';
     protected $allowedFields = [
         'labor_pakyawan_id','activity','qty','unit_id',
-        'rate'
+        'rate','tenant_id'
     ];
 
     public function search($searchTerm = '')

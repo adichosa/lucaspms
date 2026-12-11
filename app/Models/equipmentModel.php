@@ -11,17 +11,18 @@ class EquipmentModel extends Model
     protected $allowedFields = [
         'code', 'name', 'plate_no', 'renewal_schedule',
         'status','actual_renewal_date','created_at',
-        'created_by','renewable'
+        'created_by','renewable','tenant_id'
     ];
 
-    public function search($searchTerm = '')
+    public function search($searchTerm = '', ?int $tenantId = null)
     {
+        if ($tenantId !== null) { $this->where('tenant_id', $tenantId); }
         if (!empty($searchTerm)) {
-            return $this->like('code', $searchTerm)                        
+            $this->groupStart()->like('code', $searchTerm)
                         ->orLike('name', $searchTerm)
-                        ->orLike('plate_no', $searchTerm);                        
+                        ->orLike('plate_no', $searchTerm)->groupEnd();
         }
-        return $this; // No search term, return all records
+        return $this;
     }
 
     

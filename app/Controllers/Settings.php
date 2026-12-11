@@ -5,7 +5,8 @@ use CodeIgniter\Controller;
 use Config\Database;
 
 class Settings extends Controller
-{          
+{
+    use TenantContextTrait;
     protected $settingsModel;  
     protected $helpers = ['form', 'url','text','number'];
 
@@ -17,6 +18,8 @@ class Settings extends Controller
 
     public function index()
     {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
         $data['title'] = 'Settings';       
 
         // Load Misc Cost Model
@@ -26,7 +29,7 @@ class Settings extends Controller
         $searchTerm = $this->request->getGet('search') ?? '';
 
         // Paginate results, passing search term as filter
-        $settings = $this->settingsModel->findAll();
+        $settings = $this->settingsModel->getTenantSettings($tenantId);
 
         $forms=[];
         foreach ($settings as $key => $value) {
@@ -75,19 +78,25 @@ class Settings extends Controller
     
     public function saveForms()
     {  
-
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'status' => false,
+                'message' => 'Invalid tenant context.'
+            ]);
+        }
 
         $form = $this->request->getPost('form');
         $rev_no = $this->request->getPost('rev_no');
         $doc_no = $this->request->getPost('doc_no');
         $eff_date = $this->request->getPost('eff_date');
         
-        log_message('debug', json_encode($form));
-        log_message('debug', json_encode($rev_no));
-        log_message('debug', json_encode($doc_no));
-        log_message('debug', json_encode($eff_date));
-
-       
+        if (!is_array($form) || !is_array($rev_no) || !is_array($doc_no) || !is_array($eff_date)) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'status' => false,
+                'message' => 'Invalid forms settings data.'
+            ]);
+        }
 
 
         $validation = \Config\Services::validation();
@@ -121,31 +130,55 @@ class Settings extends Controller
             ]);
         }
 
-        $model = new SettingsModel();
-
+        $allowedForms = ['JO', 'RS', 'PO', 'RIR', 'WRS', 'Stock Cards'];
+        $db = Database::connect();
+        $db->transBegin();
         foreach ($form as $i => $f) {
+            if (!in_array($f, $allowedForms, true)
+                || !array_key_exists($i, $rev_no)
+                || !array_key_exists($i, $doc_no)
+                || !array_key_exists($i, $eff_date)) {
+                $db->transRollback();
+                return $this->response->setStatusCode(400)->setJSON([
+                    'status' => false,
+                    'message' => 'Invalid forms settings data.'
+                ]);
+            }
 
             $data = [
                 'form_name'      => $f,
                 'rev_no'    => $rev_no[$i],
                 'doc_no'    => $doc_no[$i],
                 'eff_date'  => $eff_date[$i],
+                'tenant_id' => $tenantId,
             ];
 
-            $existing = $model->where('form_name', $f)->first();
+            $existing = $this->settingsModel
+                ->where('tenant_id', $tenantId)
+                ->where('form_name', $f)
+                ->first();
 
             if ($existing) {
 
                 // Update
-                $model->update($existing['id'], $data);
+                $this->settingsModel->update($existing['id'], $data);
 
             } else {
 
                 // Insert
-                $model->insert($data);
+                $this->settingsModel->insert($data);
 
             }
         }
+
+        if (!$db->transStatus()) {
+            $db->transRollback();
+            return $this->response->setStatusCode(500)->setJSON([
+                'status' => false,
+                'message' => 'Unable to update forms settings.'
+            ]);
+        }
+        $db->transCommit();
 
         
         return $this->response->setJSON([
