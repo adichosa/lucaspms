@@ -9,7 +9,18 @@ $routes->get('/login', 'Login::index');
 $routes->post('/login/auth', 'Login::auth');
 $routes->get('/login/hash', 'Login::test');
 $routes->get('/logout', 'Login::logout');
+$routes->get('/plans', 'Registration::plans');
+$routes->get('/register', 'Registration::form');
+$routes->get('/register/(:segment)', 'Registration::form/$1');
+$routes->post('/register', 'Registration::store');
 $routes->get('/billing', 'Billing::index', ['filter' => 'auth']);
+$routes->get('/billing/checkout/(:segment)', 'SubscriptionPayments::checkout/$1', ['filter' => 'auth']);
+$routes->post('/billing/checkout/gcash/(:segment)', 'SubscriptionPayments::startGcash/$1', ['filter' => 'auth']);
+$routes->post('/billing/paypal/attempt/(:segment)', 'SubscriptionPayments::createPayPalAttempt/$1', ['filter' => 'auth']);
+$routes->post('/billing/paypal/confirm', 'SubscriptionPayments::confirmPayPal', ['filter' => 'auth']);
+$routes->post('/billing/paypal/cancel', 'SubscriptionPayments::cancelPayPal', ['filter' => 'auth']);
+$routes->post('/webhooks/paymongo', 'SubscriptionWebhooks::paymongo');
+$routes->post('/webhooks/paypal', 'SubscriptionWebhooks::paypal');
 $routes->get('/login/arrtojson', 'Login::arr_to_json');
 $routes->get('/admin/login-logs', 'LoginLogs::index', ['filter' => 'auth']);
 

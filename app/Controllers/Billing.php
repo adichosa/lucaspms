@@ -41,6 +41,12 @@ class Billing extends Controller
             || in_array($status, ['suspended', 'cancelled', 'canceled'], true)
             || ($expiresAt && $today > $graceEndsAt)
             || !in_array($status, ['active', 'trialing', 'past_due'], true);
+        $payments = Database::connect()->table('subscription_payments')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id', 'DESC')
+            ->limit(10)
+            ->get()
+            ->getResultArray();
 
         return view('billing/index', [
             'title' => 'Subscription & Billing',
@@ -48,6 +54,10 @@ class Billing extends Controller
             'tenant' => $tenant,
             'inGracePeriod' => $inGracePeriod,
             'isRestricted' => $isRestricted,
+            'plans' => config('SubscriptionPlans')->plans,
+            'supportEmail' => trim((string) env('BILLING_SUPPORT_EMAIL', '')),
+            'payments' => $payments,
+            'canManageBilling' => in_array((int) session()->get('role_id'), [1, 4], true),
         ]);
     }
 }

@@ -109,6 +109,9 @@
           </div>
           <div class="card-body login-card-body">
             <p class="login-box-msg">Sign in to start your session</p>
+            <?php if (session()->getFlashdata('registration_success')): ?>
+              <div class="alert alert-success text-center"><?= esc(session()->getFlashdata('registration_success')) ?></div>
+            <?php endif; ?>
 
             <form  id="loginForm">
               <!-- <div class="input-group mb-1">
@@ -189,6 +192,11 @@
               </div>
               <!--end::Row-->
             </form>
+
+            <div class="text-center mt-3">
+              <span class="text-muted">New to LucasPMS?</span>
+              <a href="<?= base_url('plans') ?>" class="fw-semibold text-decoration-none">View plans and start a trial</a>
+            </div>
 
 
             

@@ -1,0 +1,102 @@
+<?= $this->extend('main') ?>
+<?= $this->section('content') ?>
+
+<?php
+$status = $tenant['subscription_status'] ?? 'active';
+$currentPlan = null;
+foreach ($plans as $plan) {
+    if (strcasecmp($plan['name'], (string) ($tenant['subscription_plan'] ?? '')) === 0) {
+        $currentPlan = $plan;
+        break;
+    }
+}
+$daysRemaining = !empty($tenant['subscription_expires_at'])
+    ? max(0, (int) (new DateTimeImmutable('today'))->diff(new DateTimeImmutable($tenant['subscription_expires_at']))->format('%r%a'))
+    : null;
+?>
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h3><i class="bi bi-credit-card me-2"></i>Subscription &amp; Billing</h3>
+            <p class="text-muted mb-0"><?= esc($tenant['company_name']) ?></p>
+        </div>
+        <a href="<?= base_url('plans') ?>" class="btn btn-outline-primary"><i class="bi bi-grid me-1"></i>Compare plans</a>
+    </div>
+
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="alert alert-warning"><?= esc(session()->getFlashdata('error')) ?></div>
+    <?php endif; ?>
+
+    <?php if ($isRestricted): ?>
+        <div class="alert alert-danger"><strong>Workspace access is restricted.</strong> Contact LucasPMS to arrange renewal or restore access.</div>
+    <?php elseif ($inGracePeriod): ?>
+        <div class="alert alert-warning"><strong>Payment is due.</strong> Your workspace is in its 7-day grace period. Arrange renewal to avoid interruption.</div>
+    <?php elseif ($status === 'trialing'): ?>
+        <div class="alert alert-primary"><strong>Your trial is active.</strong>
+            <?php if ($daysRemaining !== null): ?> <?= $daysRemaining ?> day<?= $daysRemaining === 1 ? '' : 's' ?> remaining.<?php endif; ?>
+            No payment is collected during the trial.
+        </div>
+    <?php else: ?>
+        <div class="alert alert-success">Your subscription is active.</div>
+    <?php endif; ?>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white"><h5 class="mb-0">Current subscription</h5></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Plan</dt>
+                        <dd class="col-sm-7"><?= esc($tenant['subscription_plan'] ?? 'Legacy') ?></dd>
+                        <?php if ($currentPlan): ?>
+                            <dt class="col-sm-5">Standard price</dt>
+                            <dd class="col-sm-7">₱<?= number_format((int) $currentPlan['monthly']) ?> / month</dd>
+                        <?php endif; ?>
+                        <dt class="col-sm-5">Status</dt>
+                        <dd class="col-sm-7"><span class="badge <?= $status === 'active' ? 'text-bg-success' : ($status === 'trialing' ? 'text-bg-primary' : 'text-bg-warning') ?>"><?= esc(ucwords(str_replace('_', ' ', $status))) ?></span></dd>
+                        <dt class="col-sm-5"><?= $status === 'trialing' ? 'Trial ends' : 'Paid through' ?></dt>
+                        <dd class="col-sm-7"><?= !empty($tenant['subscription_expires_at']) ? esc($tenant['subscription_expires_at']) : 'No expiry set' ?></dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white"><h5 class="mb-0">Payment options</h5></div>
+                <div class="card-body">
+                    <p class="text-secondary">LucasPMS is preparing online billing for PayPal and GCash. For now, contact billing to receive payment instructions and have your payment recorded.</p>
+                    <div class="d-grid gap-2">
+                        <?php if ($supportEmail): ?>
+                            <a class="btn btn-primary" href="mailto:<?= esc($supportEmail) ?>?subject=LucasPMS%20subscription%20-%20<?= rawurlencode($tenant['company_name']) ?>&body=Please%20send%20me%20GCash%20and%20PayPal%20payment%20instructions%20for%20the%20<?= rawurlencode($tenant['subscription_plan'] ?? 'current') ?>%20plan.">
+                                <i class="bi bi-envelope me-1"></i>Contact billing
+                            </a>
+                        <?php else: ?>
+                            <div class="alert alert-light border mb-0">Please contact your LucasPMS account representative for GCash or PayPal payment instructions.</div>
+                        <?php endif; ?>
+                        <a class="btn btn-outline-secondary" href="<?= base_url('plans') ?>">View available plans</a>
+                    </div>
+                    <p class="small text-secondary mt-3 mb-0">Access is updated after payment is confirmed and recorded.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <h5 class="mb-3">Available plans</h5>
+        <div class="row g-3">
+            <?php foreach ($plans as $plan): ?>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                        <h6 class="fw-bold"><?= esc($plan['name']) ?></h6>
+                        <div class="h4 mb-1">₱<?= number_format((int) $plan['monthly']) ?><small class="fs-6 text-secondary fw-normal"> / mo</small></div>
+                        <p class="small text-secondary mb-0"><?= esc($plan['summary']) ?></p>
+                    </div></div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>
+
+<?= $this->endSection() ?>
