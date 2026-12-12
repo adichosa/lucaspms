@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Create your workspace | LucasPMS</title>
+    <title>Create your workspace | PMS</title>
     <link rel="stylesheet" href="<?= base_url('public/css/adminlte.css') ?>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <?php if (ENVIRONMENT !== 'development'): ?><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><?php endif; ?>
@@ -18,7 +18,7 @@
 <body>
 <main class="container signup-shell py-4 py-md-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <a href="<?= base_url('plans') ?>" class="text-decoration-none fw-bold text-primary">LucasPMS</a>
+        <a href="<?= base_url('plans') ?>" class="text-decoration-none fw-bold text-primary">PMS</a>
         <a href="<?= base_url('login') ?>" class="text-decoration-none">Sign in</a>
     </div>
 

@@ -58,7 +58,7 @@ class AuthFilter implements FilterInterface
         if (($isBlockedStatus || !in_array($subscriptionStatus, ['active', 'trialing', 'past_due'], true) || $pastGracePeriod)
             && !$isBillingPage) {
             return redirect()->to(base_url('/billing'))
-                ->with('error', 'Your subscription needs attention. Contact LucasPMS support to restore access.');
+                ->with('error', 'Your subscription needs attention. Contact PMS support to restore access.');
         }
     }
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Plans | LucasPMS</title>
+    <title>Plans | PMS</title>
     <link rel="stylesheet" href="<?= base_url('public/css/adminlte.css') ?>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <style>
@@ -20,7 +20,7 @@
 <body>
 <main class="container pricing-shell pb-5">
     <header class="pricing-hero">
-        <a href="<?= base_url('login') ?>" class="text-decoration-none fw-semibold">LucasPMS</a>
+        <a href="<?= base_url('login') ?>" class="text-decoration-none fw-semibold">PMS</a>
         <h1 class="display-5 fw-bold mt-3">Choose a plan for your team</h1>
         <p class="lead text-secondary mb-2">Construction projects, purchasing, stock, and cost tracking in one workspace.</p>
         <span class="badge text-bg-primary-subtle text-primary-emphasis">Every new workspace starts with a <?= (int) $trialDays ?>-day trial</span>
@@ -35,7 +35,7 @@
                         <h2 class="h4 fw-bold"><?= esc($plan['name']) ?></h2>
                         <p class="text-secondary"><?= esc($plan['summary']) ?></p>
                         <div class="plan-price">₱<?= number_format((int) $plan['monthly']) ?><span class="fs-6 fw-normal text-secondary"> / month</span></div>
-                        <p class="small text-secondary">Monthly billing. Annual billing can be arranged with LucasPMS.</p>
+                        <p class="small text-secondary">Monthly billing. Annual billing can be arranged with PMS.</p>
                         <hr>
                         <ul class="list-unstyled feature-list mb-4">
                             <?php foreach ($plan['features'] as $feature): ?>

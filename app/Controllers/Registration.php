@@ -81,7 +81,7 @@ class Registration extends BaseController
         $adminRole = $this->db->table('roles')->where('id', 1)->where('special', 0)->get()->getRowArray();
         if (!$adminRole) {
             log_message('error', 'Tenant registration could not find the standard tenant administrator role (role id 1).');
-            return redirect()->back()->withInput()->with('error', 'Online registration is temporarily unavailable. Please contact LucasPMS support.');
+            return redirect()->back()->withInput()->with('error', 'Online registration is temporarily unavailable. Please contact PMS support.');
         }
 
         $forms = $this->db->table('forms')->select('name')->get()->getResultArray();

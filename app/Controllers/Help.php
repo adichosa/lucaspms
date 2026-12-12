@@ -8,7 +8,7 @@ class Help extends BaseController
     {
         $manualPath = ROOTPATH . 'docs/tenant-user-manual.html';
         if (!is_file($manualPath)) {
-            return $this->response->setStatusCode(404)->setBody('The LucasPMS tenant manual is unavailable.');
+            return $this->response->setStatusCode(404)->setBody('The PMS tenant manual is unavailable.');
         }
 
         $html = file_get_contents($manualPath);
@@ -27,9 +27,9 @@ class Help extends BaseController
     {
         $pdfPath = ROOTPATH . 'docs/tenant-user-manual.pdf';
         if (!is_file($pdfPath)) {
-            return $this->response->setStatusCode(404)->setBody('The LucasPMS tenant manual PDF is unavailable.');
+            return $this->response->setStatusCode(404)->setBody('The PMS tenant manual PDF is unavailable.');
         }
 
-        return $this->response->download($pdfPath, null)->setFileName('LucasPMS-Tenant-User-Manual.pdf');
+        return $this->response->download($pdfPath, null)->setFileName('PMS-Tenant-User-Manual.pdf');
     }
 }

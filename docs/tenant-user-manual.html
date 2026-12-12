@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>LucasPMS Tenant User Manual</title>
+    <title>PMS Tenant User Manual</title>
     <style>
         :root { color-scheme: light; --ink:#203047; --muted:#526275; --blue:#155eef; --line:#d9e1ec; --wash:#f3f6fa; }
         * { box-sizing:border-box; }
@@ -62,16 +62,16 @@
 <body>
 <div class="toolbar" aria-label="Manual tools">
     <input id="manualSearch" type="search" placeholder="Search this manual" aria-label="Search this manual">
-    <a class="button secondary" href="{{APP_URL}}">Back to LucasPMS</a>
+    <a class="button secondary" href="{{APP_URL}}">Back to PMS</a>
     <a class="button" href="{{PDF_URL}}">Download PDF</a>
     <button class="button secondary" type="button" onclick="window.print()">Print</button>
 </div>
 <main id="manual">
     <header class="cover">
         <p class="eyebrow">Tenant guide</p>
-        <h1>LucasPMS User Manual</h1>
+        <h1>PMS User Manual</h1>
         <p class="meta">A task guide for tenant administrators, project teams, procurement staff, and inventory users.</p>
-        <p class="small">Version 1.0 · December 2026 · Applies to the tenant workspace screens currently available in LucasPMS.</p>
+        <p class="small">Version 1.0 · December 2026 · Applies to the tenant workspace screens currently available in PMS.</p>
     </header>
 
     <div class="callout"><strong>How to use this guide:</strong> Follow the task chapters in order for a new workspace. Use the search box or table of contents to find a specific task. Menu visibility and available actions depend on your account role and permissions.</div>
@@ -96,7 +96,7 @@
 
     <section id="start">
         <h2>1. Start here</h2>
-        <p>LucasPMS is divided into File Maintenance, Transactions, Stocks, and Miscellaneous sections in the left sidebar. The Dashboard summarizes projects, purchasing activity, costs, and alerts. Your records belong to your tenant workspace.</p>
+        <p>PMS is divided into File Maintenance, Transactions, Stocks, and Miscellaneous sections in the left sidebar. The Dashboard summarizes projects, purchasing activity, costs, and alerts. Your records belong to your tenant workspace.</p>
         <h3>Quick-start checklist</h3>
         <ol class="steps">
             <li>Sign in with the account provided for your workspace. Confirm your name and role with the tenant administrator.</li>
@@ -209,7 +209,7 @@
 
     <section id="closeout">
         <h2>8. Project closeout</h2>
-        <p>LucasPMS prevents a project from being marked Finished while its stock cards still show positive material balances. Transfer usable stock to another on-going project or reconcile it before finishing.</p>
+        <p>PMS prevents a project from being marked Finished while its stock cards still show positive material balances. Transfer usable stock to another on-going project or reconcile it before finishing.</p>
         <ol>
             <li>Open the project's edit page and choose its closeout action.</li>
             <li>Review the remaining materials and quantities shown.</li>
@@ -256,7 +256,7 @@
     <section id="reports">
         <h2>11. View and print records</h2>
         <p>Use each module's list to search or filter records, then open the record's view screen. Where available, choose <strong>Print</strong> to open its formatted document. Printed headers use the configured form details and tenant branding.</p>
-        <p>Print actions are available from several record views, including JO, RS, PO, RIR, WRS, and Labor. There is not currently a general Reports destination in the main sidebar; open the relevant record and use its print action. If you need a report that is not exposed from a record view, contact your tenant administrator or LucasPMS support.</p>
+        <p>Print actions are available from several record views, including JO, RS, PO, RIR, WRS, and Labor. There is not currently a general Reports destination in the main sidebar; open the relevant record and use its print action. If you need a report that is not exposed from a record view, contact your tenant administrator or PMS support.</p>
     </section>
 
     <section id="billing">
@@ -267,9 +267,9 @@
             <li>GCash is a one-time payment and must be paid again for each billing period.</li>
             <li>PayPal supports automatic monthly renewal. The billing administrator can cancel renewal; access continues through the paid-through date and applicable grace period.</li>
             <li>After expiry, the application shows payment due during its 7-day grace period. Access is restricted after the grace period or when the subscription is suspended/cancelled. Visit Billing or contact support to restore service.</li>
-            <li>A payment may show pending until LucasPMS receives a verified provider confirmation. Do not assume checkout alone completed a payment.</li>
+            <li>A payment may show pending until PMS receives a verified provider confirmation. Do not assume checkout alone completed a payment.</li>
         </ul>
-        <div class="callout warning"><strong>Legacy workspaces:</strong> Older tenant accounts may show a Legacy plan or no expiry date. Confirm billing terms with LucasPMS support before choosing a new plan or making a payment.</div>
+        <div class="callout warning"><strong>Legacy workspaces:</strong> Older tenant accounts may show a Legacy plan or no expiry date. Confirm billing terms with PMS support before choosing a new plan or making a payment.</div>
     </section>
 
     <section id="troubleshooting">
@@ -282,7 +282,7 @@
                 <tr><td>Project cannot be marked Finished</td><td>Open closeout and review positive material balances. Transfer them to an on-going project or reconcile them.</td></tr>
                 <tr><td>Cannot choose a transfer destination</td><td>Confirm another project has status On-going and belongs to the same tenant workspace.</td></tr>
                 <tr><td>A report header is incorrect</td><td>Ask the tenant administrator to check workspace information and Settings  >  Forms.</td></tr>
-                <tr><td>Payment is pending or access is restricted</td><td>Check Subscription &amp; Billing for status and payment history. Contact the billing administrator or LucasPMS support.</td></tr>
+                <tr><td>Payment is pending or access is restricted</td><td>Check Subscription &amp; Billing for status and payment history. Contact the billing administrator or PMS support.</td></tr>
                 <tr><td>An item is missing or duplicated</td><td>Search the Items list and verify its description and unit before creating another item.</td></tr>
             </tbody>
         </table>
@@ -300,14 +300,14 @@
                 <tr><th scope="row">RIR</th><td>Receiving and Inspection Report, used to record delivered materials.</td></tr>
                 <tr><th scope="row">RS</th><td>Requisition Slip, used to request project materials.</td></tr>
                 <tr><th scope="row">Stock card</th><td>The item movement and balance history for a project.</td></tr>
-                <tr><th scope="row">Tenant</th><td>Your organization's isolated LucasPMS workspace.</td></tr>
+                <tr><th scope="row">Tenant</th><td>Your organization's isolated PMS workspace.</td></tr>
                 <tr><th scope="row">WRS</th><td>Withdrawal Request Slip, used to issue or transfer project stock.</td></tr>
             </tbody>
         </table>
     </section>
 
     <footer>
-        <p><strong>LucasPMS Tenant User Manual</strong> · Version 1.0 · December 2026</p>
+        <p><strong>PMS Tenant User Manual</strong> · Version 1.0 · December 2026</p>
         <p>This guide describes the tenant-facing screens reviewed for this release. Screen availability can vary by role, permissions, and workspace subscription status.</p>
     </footer>
 </main>

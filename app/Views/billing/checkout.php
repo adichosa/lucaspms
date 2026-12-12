@@ -59,7 +59,7 @@
                             <div class="fs-3 text-primary"><i class="bi bi-paypal"></i></div>
                             <div class="flex-grow-1">
                                 <h3 class="h5">PayPal automatic renewal</h3>
-                                <p class="text-secondary small">Authorize a monthly subscription through PayPal. You can cancel renewal from the LucasPMS billing page.</p>
+                                <p class="text-secondary small">Authorize a monthly subscription through PayPal. You can cancel renewal from the PMS billing page.</p>
                                 <?php if ($paypalEnabled): ?>
                                     <div id="paypal-button-container"></div>
                                     <div id="paypal-checkout-message" class="small mt-2" role="status"></div>
@@ -71,7 +71,7 @@
                         </div>
                     </section>
 
-                    <div class="alert alert-light border small mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>LucasPMS never receives or stores your PayPal or GCash credentials.</div>
+                    <div class="alert alert-light border small mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>PMS never receives or stores your PayPal or GCash credentials.</div>
                 </div>
             </div>
         </div>
@@ -95,7 +95,7 @@ paypal.Buttons({
                 plan_id: '<?= esc($paypalPlanId, 'js') ?>',
                 custom_id: result.reference,
                 application_context: {
-                    brand_name: 'LucasPMS',
+                    brand_name: 'PMS',
                     shipping_preference: 'NO_SHIPPING',
                     user_action: 'SUBSCRIBE_NOW'
                 }

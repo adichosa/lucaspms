@@ -3,7 +3,7 @@
   <!--begin::Head-->
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>LucasPMS Beta 1.0 | Login Page</title>
+    <title>PMS Beta 1.0 | Login Page</title>
 
     <!--begin::Accessibility Meta Tags-->
 
@@ -99,7 +99,7 @@
             > -->
               <!-- <h1 class=" link-dark text-center link-offset-2 link-opacity-100 link-opacity-50-hover mb-0"
               style="color:#0d6efd !important;"
-              ><b></b>LucasPMS Beta 1.0</h1> -->
+              ><b></b>PMS Beta 1.0</h1> -->
             <!-- </a> -->
             <!-- <h4 class="text-center">JVC Tough Core </h4>
             <p class="text-center">CONSTRUCTION AND BUILDERS CORP.</p> -->
@@ -193,10 +193,10 @@
               <!--end::Row-->
             </form>
 
-            <div class="text-center mt-3">
-              <span class="text-muted">New to LucasPMS?</span>
+            <!-- <div class="text-center mt-3">
+              <span class="text-muted">New to PMS?</span>
               <a href="<?= base_url('plans') ?>" class="fw-semibold text-decoration-none">View plans and start a trial</a>
-            </div>
+            </div> -->
 
 
             

@@ -207,7 +207,7 @@ class SubscriptionPayments extends BaseController
         }
 
         try {
-            (new PayPalClient())->cancelSubscription($subscriptionId, 'Cancelled by LucasPMS workspace administrator.');
+            (new PayPalClient())->cancelSubscription($subscriptionId, 'Cancelled by PMS workspace administrator.');
             $this->db->table('tenants')->where('id', $tenant['id'])->update([
                 'subscription_cancel_at_period_end' => 1,
             ]);

@@ -9,7 +9,7 @@
             <h3 class="mb-1">
                 <i class="bi bi-buildings"></i> Tenant Management
             </h3>
-            <small class="text-muted">Manage registered LucasPMS companies</small>
+            <small class="text-muted">Manage registered PMS companies</small>
         </div>
 
         <a href="<?= base_url('superadmin/tenants/create') ?>"

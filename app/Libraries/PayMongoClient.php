@@ -20,14 +20,14 @@ class PayMongoClient
                     'line_items' => [[
                         'currency' => 'PHP',
                         'amount' => (int) $payment['amount_cents'],
-                        'name' => 'LucasPMS ' . $plan['name'] . ' monthly subscription',
+                        'name' => 'PMS ' . $plan['name'] . ' monthly subscription',
                         'quantity' => 1,
                     ]],
                     'payment_method_types' => ['gcash'],
                     'success_url' => $successUrl,
                     'cancel_url' => $cancelUrl,
                     'reference_number' => $payment['reference'],
-                    'description' => 'LucasPMS subscription for ' . $plan['name'],
+                    'description' => 'PMS subscription for ' . $plan['name'],
                     'metadata' => [
                         'tenant_id' => (string) $tenantId,
                         'plan_key' => $payment['plan_key'],

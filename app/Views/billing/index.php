@@ -31,13 +31,13 @@ $daysRemaining = !empty($tenant['subscription_expires_at'])
         <div class="alert alert-success"><?= esc(session()->getFlashdata('success')) ?></div>
     <?php endif; ?>
     <?php if (service('request')->getGet('payment') === 'pending'): ?>
-        <div class="alert alert-info">Checkout returned to LucasPMS. We’re waiting for the provider’s payment confirmation before changing your access.</div>
+        <div class="alert alert-info">Checkout returned to PMS. We’re waiting for the provider’s payment confirmation before changing your access.</div>
     <?php elseif (service('request')->getGet('payment') === 'cancelled'): ?>
         <div class="alert alert-secondary">Checkout was cancelled. No payment was recorded.</div>
     <?php endif; ?>
 
     <?php if ($isRestricted): ?>
-        <div class="alert alert-danger"><strong>Workspace access is restricted.</strong> Contact LucasPMS to arrange renewal or restore access.</div>
+        <div class="alert alert-danger"><strong>Workspace access is restricted.</strong> Contact PMS to arrange renewal or restore access.</div>
     <?php elseif ($inGracePeriod): ?>
         <div class="alert alert-warning"><strong>Payment is due.</strong> Your workspace is in its 7-day grace period. Arrange renewal to avoid interruption.</div>
     <?php elseif ($status === 'trialing'): ?>
@@ -89,9 +89,9 @@ $daysRemaining = !empty($tenant['subscription_expires_at'])
                     <p class="text-secondary">Choose a plan below to pay by GCash or start automatic monthly renewal with PayPal. GCash is a one-time payment and must be paid again each month.</p>
                     <div class="d-grid gap-2">
                         <?php if ($supportEmail): ?>
-                            <a class="btn btn-outline-secondary" href="mailto:<?= esc($supportEmail) ?>?subject=LucasPMS%20billing%20question%20-%20<?= rawurlencode($tenant['company_name']) ?>"><i class="bi bi-envelope me-1"></i>Contact billing support</a>
+                            <a class="btn btn-outline-secondary" href="mailto:<?= esc($supportEmail) ?>?subject=PMS%20billing%20question%20-%20<?= rawurlencode($tenant['company_name']) ?>"><i class="bi bi-envelope me-1"></i>Contact billing support</a>
                         <?php else: ?>
-                            <div class="alert alert-light border mb-0">Checkout availability depends on the LucasPMS payment provider setup.</div>
+                            <div class="alert alert-light border mb-0">Checkout availability depends on the PMS payment provider setup.</div>
                         <?php endif; ?>
                         <a class="btn btn-outline-secondary" href="<?= base_url('plans') ?>">View available plans</a>
                     </div>

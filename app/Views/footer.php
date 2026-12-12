@@ -20,7 +20,7 @@
             <div class="modal-body">
 
                 <h5>Alexis Dichosa</h5>
-                <p class="text-muted">Founder | Full-Stack Web Developer</p>
+                <p class="text-muted">Full-Stack Web Developer</p>
 
                 <hr>
 
@@ -38,7 +38,7 @@
                     </a>
                 </p>
 
-                <p>
+                <!-- <p>
                     <strong>Website:</strong><br>
                     <a href="https://tickageek.store" target="_blank">
                         Tick@Geek
@@ -50,7 +50,7 @@
                     <a href="https://web.facebook.com/profile.php?id=61591817316799" target="_blank">
                         Tick@Geek
                     </a>
-                </p>
+                </p> -->
 
             </div>
 
@@ -74,7 +74,7 @@
           <!--begin::Copyright-->
           <strong>
               Powered by:&nbsp;
-              <a href="https://tickageek.store/" class="text-decoration-none">Tick@Geek</a>
+              <a href="https://tickageek.store/" class="text-decoration-none">JC</a>
           </strong>
 
           <!--end::Copyright-->

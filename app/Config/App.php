@@ -16,7 +16,7 @@ class App extends BaseConfig
      *
      * E.g., http://example.com/
      */
-    public string $baseURL = 'http://lucaspms.local/';
+    public string $baseURL = 'http://jvc-tough-core.local/';
     // public string $baseURL = 'https://tickageek.store/pms/';
 
     /**

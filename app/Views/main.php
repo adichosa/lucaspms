@@ -13,7 +13,7 @@
   <!--begin::Head-->
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>LucasPMS Beta 1.0 | <?=$page_name;?></title>
+    <title>PMS Beta 1.0 | <?=$page_name;?></title>
 
 
     <!--begin::Accessibility Meta Tags-->
@@ -73,9 +73,6 @@
     <link rel="stylesheet" href="<?=base_url('public/css/adminlte.css')?>" />
 
    
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/css/bootstrap-datepicker.min.css" rel="stylesheet">
 

@@ -35,7 +35,7 @@ class Database extends Config
 
         'username'     => 'root',
         'password'     => '',
-        'database'     => 'lucaspms_db',
+        'database'     => 'pms_db',
         
 
 

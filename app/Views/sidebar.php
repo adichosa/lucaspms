@@ -3,7 +3,7 @@ $sidebarTenantId = (int) (session()->get('active_tenant_id') ?: session()->get('
 $sidebarTenant = $sidebarTenantId > 0
     ? \Config\Database::connect()->table('tenants')->select('company_name, logo_path')->where('id', $sidebarTenantId)->get()->getRowArray()
     : null;
-$sidebarBrandName = $sidebarTenant['company_name'] ?? 'LucasPMS Beta 1.0';
+$sidebarBrandName = $sidebarTenant['company_name'] ?? 'PMS Beta 1.0';
 $sidebarBrandLogo = !empty($sidebarTenant['logo_path'])
     ? base_url('tenant-branding/logo')
     : base_url('public/images/jvc-logo.png');
@@ -316,12 +316,12 @@ $sidebarBrandLogo = !empty($sidebarTenant['logo_path'])
                     <p>Settings</p>
                     </a>                    
                 </li>
-                <li class="nav-item">
+                <!-- <li class="nav-item">
                     <a href="<?=base_url('billing')?>" class="nav-link <?=($page_name=='Subscription & Billing')?'active':''?>">
                     <i class="nav-icon bi bi-credit-card"></i>
                     <p>Subscription &amp; Billing</p>
                     </a>
-                </li>
+                </li> -->
                 
             </ul>
             <!--end::Sidebar Menu-->
