@@ -23,6 +23,8 @@ $routes->post('/webhooks/paymongo', 'SubscriptionWebhooks::paymongo');
 $routes->post('/webhooks/paypal', 'SubscriptionWebhooks::paypal');
 $routes->get('/login/arrtojson', 'Login::arr_to_json');
 $routes->get('/admin/login-logs', 'LoginLogs::index', ['filter' => 'auditadmin']);
+$routes->get('/help', 'Help::index');
+$routes->get('/help/manual.pdf', 'Help::pdf');
 $routes->get('/tenant-branding/logo', 'TenantBranding::logo', ['filter' => 'auth']);
 $routes->get('/tenant-branding/letterhead', 'TenantBranding::letterhead', ['filter' => 'auth']);
 

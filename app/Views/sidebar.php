@@ -291,6 +291,12 @@ $sidebarBrandLogo = !empty($sidebarTenant['logo_path'])
               </li> -->
 
               <li class="nav-header">MISC</li>
+                <li class="nav-item">
+                    <a href="<?=base_url('help')?>" class="nav-link">
+                    <i class="nav-icon bi bi-book"></i>
+                    <p>User Manual</p>
+                    </a>
+                </li>
                 <li class="nav-item <?=GotAccess('Labor')?>" id="labor">
                     <a href="<?=base_url('labor/')?>" class="nav-link <?=($page_name=='Labor')?'active':''?>">                    
                     <i class="nav-icon bi bi-wallet2"></i>

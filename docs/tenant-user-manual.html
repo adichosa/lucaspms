@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LucasPMS Tenant User Manual</title>
+    <style>
+        :root { color-scheme: light; --ink:#203047; --muted:#526275; --blue:#155eef; --line:#d9e1ec; --wash:#f3f6fa; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:var(--ink); background:#eef2f7; font:16px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif; }
+        .toolbar { position:sticky; top:0; z-index:5; padding:12px max(20px,calc((100% - 1100px)/2)); display:flex; gap:10px; align-items:center; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 2px 8px #20304712; }
+        .toolbar input { flex:1; min-width:140px; padding:10px 12px; border:1px solid #b9c5d4; border-radius:6px; font:inherit; }
+        .button { display:inline-block; padding:9px 13px; border-radius:6px; border:1px solid var(--blue); color:#fff; background:var(--blue); text-decoration:none; font-weight:650; white-space:nowrap; }
+        .button.secondary { color:var(--blue); background:#fff; }
+        main { max-width:1100px; margin:28px auto; padding:54px 68px 70px; background:white; box-shadow:0 8px 35px #20304715; }
+        .cover { padding:8px 0 26px; border-bottom:3px solid var(--blue); margin-bottom:25px; }
+        .eyebrow { margin:0 0 8px; color:var(--blue); text-transform:uppercase; letter-spacing:.12em; font-size:.78rem; font-weight:750; }
+        h1 { margin:0; color:#13243a; font-size:2.45rem; line-height:1.15; }
+        h2 { margin:2.15em 0 .5em; padding-bottom:7px; border-bottom:1px solid var(--line); color:#17365f; font-size:1.55rem; break-after:avoid; }
+        h3 { margin:1.45em 0 .35em; color:#24466d; font-size:1.12rem; break-after:avoid; }
+        p { margin:.55em 0; }
+        ul,ol { padding-left:1.45rem; }
+        li { margin:.28em 0; }
+        a { color:#155eef; }
+        .meta { color:var(--muted); margin-top:10px; }
+        .callout { margin:16px 0; padding:13px 16px; border-left:4px solid var(--blue); background:#eef5ff; border-radius:3px; }
+        .warning { border-color:#c27a00; background:#fff7e6; }
+        .success { border-color:#18864b; background:#edfaf2; }
+        .toc { display:block; padding:16px 20px; background:var(--wash); border:1px solid var(--line); border-radius:8px; }
+        .toc a { display:block; margin:3px 0; text-decoration:none; }
+        table { width:100%; margin:14px 0; border-collapse:collapse; font-size:.94rem; }
+        th,td { padding:9px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+        th { background:var(--wash); }
+        .steps li { padding-left:3px; margin:.45em 0; }
+        .small { color:var(--muted); font-size:.91rem; }
+        .glossary th { width:125px; color:#17365f; }
+        footer { margin-top:50px; padding-top:15px; border-top:1px solid var(--line); color:var(--muted); font-size:.86rem; }
+        [hidden] { display:none !important; }
+        @media screen and (max-width:760px) {
+            .toolbar { position:static; flex-wrap:wrap; padding:12px; }
+            .toolbar input { flex-basis:100%; }
+            main { margin:0; padding:28px 20px 45px; }
+            h1 { font-size:2rem; }
+            table { display:block; overflow-x:auto; }
+        }
+        @page { size:A4; margin:16mm 15mm 18mm; }
+        @media print {
+            body { background:#fff; font-size:10pt; line-height:1.45; }
+            .toolbar { display:none !important; }
+            main { max-width:none; margin:0; padding:0; box-shadow:none; }
+            .cover { padding-top:0; }
+            h1 { font-size:26pt; }
+            h2 { margin-top:20pt; font-size:16pt; }
+            h3 { font-size:11.5pt; }
+            a { color:inherit; text-decoration:none; }
+            .toc,table,.callout { break-inside:avoid; }
+            tr { break-inside:avoid; }
+            footer { margin-top:25pt; }
+        }
+    </style>
+</head>
+<body>
+<div class="toolbar" aria-label="Manual tools">
+    <input id="manualSearch" type="search" placeholder="Search this manual" aria-label="Search this manual">
+    <a class="button secondary" href="{{APP_URL}}">Back to LucasPMS</a>
+    <a class="button" href="{{PDF_URL}}">Download PDF</a>
+    <button class="button secondary" type="button" onclick="window.print()">Print</button>
+</div>
+<main id="manual">
+    <header class="cover">
+        <p class="eyebrow">Tenant guide</p>
+        <h1>LucasPMS User Manual</h1>
+        <p class="meta">A task guide for tenant administrators, project teams, procurement staff, and inventory users.</p>
+        <p class="small">Version 1.0 · December 2026 · Applies to the tenant workspace screens currently available in LucasPMS.</p>
+    </header>
+
+    <div class="callout"><strong>How to use this guide:</strong> Follow the task chapters in order for a new workspace. Use the search box or table of contents to find a specific task. Menu visibility and available actions depend on your account role and permissions.</div>
+
+    <h2 id="contents">Contents</h2>
+    <nav class="toc" aria-label="Manual contents">
+        <a href="#start">1. Start here</a>
+        <a href="#roles">2. Users and access</a>
+        <a href="#workspace">3. Workspace setup</a>
+        <a href="#records">4. Reference records</a>
+        <a href="#projects">5. Projects and estimates</a>
+        <a href="#procurement">6. Purchase and receive materials</a>
+        <a href="#inventory">7. Stock and WRS</a>
+        <a href="#closeout">8. Project closeout</a>
+        <a href="#costs">9. Project costs and labor</a>
+        <a href="#equipment">10. Equipment and Job Orders</a>
+        <a href="#reports">11. View and print records</a>
+        <a href="#billing">12. Subscription and billing</a>
+        <a href="#troubleshooting">13. Troubleshooting</a>
+        <a href="#glossary">14. Glossary</a>
+    </nav>
+
+    <section id="start">
+        <h2>1. Start here</h2>
+        <p>LucasPMS is divided into File Maintenance, Transactions, Stocks, and Miscellaneous sections in the left sidebar. The Dashboard summarizes projects, purchasing activity, costs, and alerts. Your records belong to your tenant workspace.</p>
+        <h3>Quick-start checklist</h3>
+        <ol class="steps">
+            <li>Sign in with the account provided for your workspace. Confirm your name and role with the tenant administrator.</li>
+            <li>The administrator reviews <strong>Settings  >  General</strong>, configures document form information, and creates staff accounts.</li>
+            <li>Set up units and item details, then add suppliers and other reference records used by your work.</li>
+            <li>Create an on-going project and enter its estimated material quantities and costs.</li>
+            <li>Record purchasing in order: requisition, purchase order, then receipt and inspection.</li>
+            <li>Use WRS for material issues or project transfers. Review the project page and stock cards after posting.</li>
+        </ol>
+        <div class="callout warning"><strong>Before saving:</strong> Check the project, dates, document number, item, unit, quantity, and person fields. These records feed stock balances, project cost summaries, and printed forms.</div>
+    </section>
+
+    <section id="roles">
+        <h2>2. Users and access</h2>
+        <p>Tenant administrators use <strong>Manage Users</strong> to add workspace users, assign a role, and set access rights for application forms. Rights are generally <em>none</em>, <em>read</em>, or <em>read/write</em>. Give users only the access needed for their duties.</p>
+        <ol>
+            <li>Open <strong>Manage Users  >  Create</strong>.</li>
+            <li>Enter the user's account details and select an assignable role.</li>
+            <li>Set form access rights. Read access permits viewing; read/write permits creating or changing records where the module supports it.</li>
+            <li>Save the account and provide its sign-in details securely.</li>
+        </ol>
+        <p>Use <strong>Manage Users &gt; Edit</strong> to update a user. Users can generally edit their own profile; administrator rights are needed for user management. Some records may become non-editable based on the document's edit state or application rules.</p>
+        <div class="callout">If a menu entry or action is missing, ask the tenant administrator to check your role and form access. Do not share another user's credentials to work around access limits.</div>
+        <p>Tenant administrators can also open <code>/admin/login-logs</code> to review login history and recent audit events. This page is not currently linked in the sidebar.</p>
+    </section>
+
+    <section id="workspace">
+        <h2>3. Workspace setup</h2>
+        <h3>General information and branding</h3>
+        <ol>
+            <li>Open <strong>Settings  >  General</strong>.</li>
+            <li>The tenant administrator can update workspace name, email, contact number, and address.</li>
+            <li>Optionally upload a logo (JPEG, PNG, or WebP, up to 1 MB) and a report letterhead (up to 3 MB). Leave a file blank to keep the current image.</li>
+            <li>Select <strong>Save workspace information</strong>. Check the sidebar branding and a printed report afterward.</li>
+        </ol>
+        <p>Other users can view workspace information, but only the tenant administrator can edit it.</p>
+        <h3>Document form details</h3>
+        <p>In <strong>Settings  >  Forms</strong>, maintain the document number, revision number, and effectivity date for supported forms such as JO, RS, PO, RIR, WRS, and Stock Cards. Keep these values aligned with the forms your organization uses. These are form header details, not subscription settings.</p>
+    </section>
+
+    <section id="records">
+        <h2>4. Reference records</h2>
+        <p>Set up shared choices before creating transactions so users can select consistent names and units.</p>
+        <table>
+            <thead><tr><th>Record</th><th>Use it for</th></tr></thead>
+            <tbody>
+                <tr><td>Units, Categories, Brands, Models</td><td>Classifying and describing the materials or equipment recorded in the workspace.</td></tr>
+                <tr><td>Items</td><td>Maintaining material descriptions, units, and item attributes used in estimates and stock.</td></tr>
+                <tr><td>Suppliers</td><td>Choosing vendors on purchase orders and recording delivery sources.</td></tr>
+                <tr><td>Clients and Contractors</td><td>Associating project records with their client and contractor.</td></tr>
+                <tr><td>Equipment and Equipment Operators</td><td>Maintaining equipment and people that may be selected in job or requisition records.</td></tr>
+            </tbody>
+        </table>
+        <p>Search for an existing record before creating a new one. Use a consistent item description and unit; similar duplicate items can split stock and cost history.</p>
+    </section>
+
+    <section id="projects">
+        <h2>5. Projects and estimates</h2>
+        <ol>
+            <li>Open <strong>Projects  >  Create</strong>.</li>
+            <li>Enter a unique project code and name. Add the client, contractor, location, and other contract details that apply.</li>
+            <li>Set the project status. Use <strong>On-going</strong> for a project that should receive closeout transfers.</li>
+            <li>Enter budget or contract fields only according to your organization's definitions. Add estimated project materials with item, quantity, and unit price.</li>
+            <li>Save, then open the project to review its estimated materials and running costs.</li>
+        </ol>
+        <p>The project page separates estimated materials from accumulated material, labor, and miscellaneous cost records. The project list's material percentage compares the running material cost with the estimated material total; it is not a complete overall project-cost percentage.</p>
+        <div class="callout warning">Create the correct project and item references before recording purchasing or stock. Project links are used to group reports and running costs.</div>
+    </section>
+
+    <section id="procurement">
+        <h2>6. Purchase and receive materials</h2>
+        <p>The normal purchasing chain is <strong>RS  >  PO  >  RIR</strong>. Each document refers to the prior step so the request, order, and actual receipt can be reviewed together.</p>
+        <h3>Create a Requisition Slip (RS)</h3>
+        <ol>
+            <li>Open <strong>Requisition Slip  >  Create</strong>.</li>
+            <li>Enter the RS number, request and needed dates, project, purpose, and requested/prepared/approved people as applicable.</li>
+            <li>Add the requested material lines and quantities. Review units and quantities before saving.</li>
+        </ol>
+        <h3>Create a Purchase Order (PO)</h3>
+        <ol>
+            <li>Open <strong>Purchase Order  >  Create</strong> and select the RS being fulfilled.</li>
+            <li>Confirm the project shown for that request, enter the PO number and dates, and select the supplier.</li>
+            <li>Review ordered items, quantities, and prices, then save. Use the PO view to print the document.</li>
+        </ol>
+        <h3>Record a delivery with an RIR</h3>
+        <ol>
+            <li>Open <strong>Receiving and Inspection Report  >  Create</strong>.</li>
+            <li>Select the PO. Confirm the linked project and supplier, then enter the RIR number, received date, delivery reference, and approver.</li>
+            <li>Record the quantities actually received and inspected. Save only after comparing the delivery with the PO and delivery paperwork.</li>
+            <li>Review the RIR and the project's stock card to confirm the receipt appears.</li>
+        </ol>
+        <p>RIR receipt movements become stock and carry their recorded receipt price into FIFO material costing. Do not also use Adjustments to enter the same delivery.</p>
+    </section>
+
+    <section id="inventory">
+        <h2>7. Stock and WRS</h2>
+        <h3>Review stock cards</h3>
+        <p>Open <strong>Stock Cards</strong>, filter by project, and search by item name or description. A stock card shows receiving and issuance movements, balance on hand, reorder point, and remarks. Use it to investigate balances before issuing or transferring materials.</p>
+        <h3>Issue material or transfer it with WRS</h3>
+        <ol>
+            <li>Open <strong>Withdrawal Request Slip  >  Create</strong>.</li>
+            <li>Enter the WRS number, date, origin project, destination project, purpose, needed date, and requested/prepared/approved people.</li>
+            <li>Add the item and the quantity to release. Confirm the origin project has enough available stock.</li>
+            <li>Save, then review the WRS and both project stock cards when it is a project-to-project transfer.</li>
+        </ol>
+        <p>Use the same project as origin and destination for a project issue recorded against that project. Choose a different destination for an actual stock transfer. The system allocates released stock FIFO (oldest available receipt first). Transfer receipts inherit the cost of those source receipts; the project cost detail uses that receipt history.</p>
+        <h3>Adjustments</h3>
+        <p>Use <strong>Adjustments</strong> to correct or reconcile a stock record when the normal purchasing or WRS process does not apply. Record the reason and reference clearly. Do not use an adjustment as a substitute for a normal RIR receipt or WRS issuance.</p>
+    </section>
+
+    <section id="closeout">
+        <h2>8. Project closeout</h2>
+        <p>LucasPMS prevents a project from being marked Finished while its stock cards still show positive material balances. Transfer usable stock to another on-going project or reconcile it before finishing.</p>
+        <ol>
+            <li>Open the project's edit page and choose its closeout action.</li>
+            <li>Review the remaining materials and quantities shown.</li>
+            <li>Select an on-going destination project and choose <strong>Create transfer WRS</strong>.</li>
+            <li>Review the prefilled WRS, verify item quantities and destination, then save the transfer.</li>
+            <li>Return to closeout. Repeat or reconcile any remaining balances.</li>
+            <li>When no positive stock remains, choose <strong>Mark project Finished</strong>.</li>
+        </ol>
+        <div class="callout warning">The destination must be an on-going project. If it has no stock card for an item, the transfer creates one. If no other on-going project is available, update an eligible project status or reconcile the remaining stock before closing out.</div>
+        <p>A transfer is recorded as stock out at the source and stock in at the destination. It preserves the original FIFO cost lineage so later project material cost can follow the item's receipt price.</p>
+    </section>
+
+    <section id="costs">
+        <h2>9. Project costs and labor</h2>
+        <h3>Running project material cost</h3>
+        <p>Open <strong>Projects</strong> and select a project. Its <strong>Running Project Material Cost and Labor</strong> panel lists material quantities with FIFO receipt prices and amounts, along with labor and miscellaneous-cost entries. Project-to-project transfers retain their receipt costs; the project material cost is attributed when the material is issued against the project.</p>
+        <p>The project's estimated materials are maintained separately. Review quantities and unit prices in both the estimate and actual material records when investigating a variance.</p>
+        <h3>Record labor</h3>
+        <ol>
+            <li>Open <strong>Labor  >  Create</strong>.</li>
+            <li>Enter the date and project, select the pakyawan leader when applicable, and fill the work period and labor details.</li>
+            <li>Review the computed total and save. Open the project to see accumulated labor cost.</li>
+        </ol>
+        <h3>Record miscellaneous cost</h3>
+        <ol>
+            <li>Open <strong>Miscellaneous Cost  >  Create</strong>.</li>
+            <li>Enter the date, project, invoice number, and cost details.</li>
+            <li>Check the amount and save. Confirm the entry under the project's miscellaneous costs.</li>
+        </ol>
+        <p>Correct the source transaction when possible so the project summary remains traceable to the supporting entry.</p>
+    </section>
+
+    <section id="equipment">
+        <h2>10. Equipment and Job Orders</h2>
+        <p>Maintain equipment and equipment operators in their File Maintenance sections. A Job Order (JO) records the applicable date, project, equipment or plate number, driver/operator, and job details.</p>
+        <ol>
+            <li>Confirm the project, equipment, and operator are already available in the workspace.</li>
+            <li>Open <strong>Job Order  >  Create</strong>, enter the JO number, date, project, equipment, and driver/operator.</li>
+            <li>Complete the job details and approvals shown on the form, save, then open the record to review or print it.</li>
+        </ol>
+        <p>Some equipment workflows are independent of material procurement. Use the specific fields on the record rather than adding equipment activity as a material issue.</p>
+    </section>
+
+    <section id="reports">
+        <h2>11. View and print records</h2>
+        <p>Use each module's list to search or filter records, then open the record's view screen. Where available, choose <strong>Print</strong> to open its formatted document. Printed headers use the configured form details and tenant branding.</p>
+        <p>Print actions are available from several record views, including JO, RS, PO, RIR, WRS, and Labor. There is not currently a general Reports destination in the main sidebar; open the relevant record and use its print action. If you need a report that is not exposed from a record view, contact your tenant administrator or LucasPMS support.</p>
+    </section>
+
+    <section id="billing">
+        <h2>12. Subscription and billing</h2>
+        <p>Open <strong>Subscription &amp; Billing</strong> to view plan, status, expiry or paid-through date, payment method, and recent payment history. Billing actions are available to designated tenant administrators.</p>
+        <ul>
+            <li>A newly registered workspace starts with a 14-day trial. No payment is collected during the trial.</li>
+            <li>GCash is a one-time payment and must be paid again for each billing period.</li>
+            <li>PayPal supports automatic monthly renewal. The billing administrator can cancel renewal; access continues through the paid-through date and applicable grace period.</li>
+            <li>After expiry, the application shows payment due during its 7-day grace period. Access is restricted after the grace period or when the subscription is suspended/cancelled. Visit Billing or contact support to restore service.</li>
+            <li>A payment may show pending until LucasPMS receives a verified provider confirmation. Do not assume checkout alone completed a payment.</li>
+        </ul>
+        <div class="callout warning"><strong>Legacy workspaces:</strong> Older tenant accounts may show a Legacy plan or no expiry date. Confirm billing terms with LucasPMS support before choosing a new plan or making a payment.</div>
+    </section>
+
+    <section id="troubleshooting">
+        <h2>13. Troubleshooting</h2>
+        <table>
+            <thead><tr><th>What you see</th><th>What to check</th></tr></thead>
+            <tbody>
+                <tr><td>A menu or action is missing</td><td>Ask the tenant administrator to review your role and form access rights.</td></tr>
+                <tr><td>WRS cannot be saved due to stock</td><td>Check the origin project's stock card, available balance, item selection, and requested release quantity.</td></tr>
+                <tr><td>Project cannot be marked Finished</td><td>Open closeout and review positive material balances. Transfer them to an on-going project or reconcile them.</td></tr>
+                <tr><td>Cannot choose a transfer destination</td><td>Confirm another project has status On-going and belongs to the same tenant workspace.</td></tr>
+                <tr><td>A report header is incorrect</td><td>Ask the tenant administrator to check workspace information and Settings  >  Forms.</td></tr>
+                <tr><td>Payment is pending or access is restricted</td><td>Check Subscription &amp; Billing for status and payment history. Contact the billing administrator or LucasPMS support.</td></tr>
+                <tr><td>An item is missing or duplicated</td><td>Search the Items list and verify its description and unit before creating another item.</td></tr>
+            </tbody>
+        </table>
+        <p>When asking for help, include the module, document number, project code, date, and a short description of the result you expected. Do not send passwords or payment credentials.</p>
+    </section>
+
+    <section id="glossary">
+        <h2>14. Glossary</h2>
+        <table class="glossary">
+            <tbody>
+                <tr><th scope="row">BOQ</th><td>Bill of Quantities; a project material estimate or quantity reference.</td></tr>
+                <tr><th scope="row">FIFO</th><td>First In, First Out; costing that consumes the oldest available receipt quantity first.</td></tr>
+                <tr><th scope="row">JO</th><td>Job Order.</td></tr>
+                <tr><th scope="row">PO</th><td>Purchase Order, linked to a requisition and supplier.</td></tr>
+                <tr><th scope="row">RIR</th><td>Receiving and Inspection Report, used to record delivered materials.</td></tr>
+                <tr><th scope="row">RS</th><td>Requisition Slip, used to request project materials.</td></tr>
+                <tr><th scope="row">Stock card</th><td>The item movement and balance history for a project.</td></tr>
+                <tr><th scope="row">Tenant</th><td>Your organization's isolated LucasPMS workspace.</td></tr>
+                <tr><th scope="row">WRS</th><td>Withdrawal Request Slip, used to issue or transfer project stock.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        <p><strong>LucasPMS Tenant User Manual</strong> · Version 1.0 · December 2026</p>
+        <p>This guide describes the tenant-facing screens reviewed for this release. Screen availability can vary by role, permissions, and workspace subscription status.</p>
+    </footer>
+</main>
+<script>
+(() => {
+    const search = document.getElementById('manualSearch');
+    const sections = [...document.querySelectorAll('#manual > section')];
+    search?.addEventListener('input', () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        sections.forEach(section => {
+            section.hidden = query !== '' && !section.innerText.toLocaleLowerCase().includes(query);
+        });
+    });
+})();
+</script>
+</body>
+</html>
