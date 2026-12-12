@@ -26,7 +26,7 @@ class Equipments extends Controller
     {
         $tenantId = $this->currentTenantId();
         if ($tenantId <= 0) return $this->invalidTenantResponse();
-        $data['title'] = 'Equipments List';
+        $data['title'] = 'Equipment List';
        
 
         // Load Equipment Model
