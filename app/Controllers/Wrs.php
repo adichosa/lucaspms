@@ -596,6 +596,29 @@ class Wrs extends Controller
                         );
                     }
 
+                    // Preserve the FIFO source cost on the destination receipt.
+                    $transferQty = 0.0;
+                    $transferCost = 0.0;
+                    foreach ($fifoResult as $allocation) {
+                        $sourceReceipt = $this->stockcarddetailModel
+                            ->where('id', (int) $allocation['stockcard_detail_id'])
+                            ->where('tenant_id', $tenantId)
+                            ->first();
+                        if (!$sourceReceipt) {
+                            continue;
+                        }
+
+                        $allocatedQty = (float) $allocation['qty_released'];
+                        $transferQty += $allocatedQty;
+                        $transferCost += $allocatedQty * getStockMovementUnitCost($sourceReceipt, $tenantId);
+                    }
+
+                    if (abs($transferQty - $qtyIssued) > 0.00001) {
+                        throw new \RuntimeException('Could not determine the full FIFO transfer cost for item: ' . $item['name']);
+                    }
+
+                    $transferUnitPrice = $transferCost / $transferQty;
+
                     // Create origin OUT movement.
                     $originMovementData = [
                         'stock_card_id' => $originStockcard['id'],
@@ -680,7 +703,7 @@ class Wrs extends Controller
                             'movement_type' => 'IN',
                             'ref_no' => $wrs['wrs_no'],
                             'quantity' => $qtyIssued,
-                            'unit_price' => (float) $item['unit_price'],
+                            'unit_price' => $transferUnitPrice,
                             'supplier_id' => null,
                             'reference' => 'WRS',
                             'remarks' => $row->remarks ?? null,

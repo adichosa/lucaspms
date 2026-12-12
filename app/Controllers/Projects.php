@@ -157,7 +157,7 @@ class Projects extends Controller
                     }
 
                     $qty = (float) $fifoRow['qty_released'];
-                    $unitPrice = (float) $stockcardDetail['unit_price'];
+                    $unitPrice = getStockMovementUnitCost($stockcardDetail, $tenantId);
 
                     // Accumulate actual FIFO consumption cost
                     $matSpent += $qty * $unitPrice;
@@ -721,7 +721,7 @@ class Projects extends Controller
 
                 $itemId = (int) $stockcard['item_id'];
 
-                $unitPrice = (float) $stockcardDetail['unit_price'];
+                $unitPrice = getStockMovementUnitCost($stockcardDetail, $tenantId);
                 $qty = (float) $fifoRow['qty_released'];
 
                 $pricingByItem[$itemId][] = [

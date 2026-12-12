@@ -288,6 +288,77 @@ if (!function_exists('getAvailableItemStock_2')) {
             }
         }
 
-        return (float) $qty_needed;
+        return $allocations;
+    }
+}
+
+if (!function_exists('getStockMovementUnitCost')) {
+    /**
+     * Resolve the unit cost of a stock receipt, following transfer receipt
+     * allocations back through earlier transfers to the original receipt.
+     */
+    function getStockMovementUnitCost(array $movement, int $tenantId, array $visited = []): float
+    {
+        static $resolvedCosts = [];
+        $movementId = (int) ($movement['id'] ?? 0);
+        $fallbackPrice = (float) ($movement['unit_price'] ?? 0);
+        if ($movementId <= 0 || $tenantId <= 0 || isset($visited[$movementId])) {
+            return $fallbackPrice;
+        }
+
+        $cacheKey = $tenantId . ':' . $movementId;
+        if (array_key_exists($cacheKey, $resolvedCosts)) {
+            return $resolvedCosts[$cacheKey];
+        }
+
+        $visited[$movementId] = true;
+        $db = \Config\Database::connect();
+        $transferDetail = $db->table('wrs_detail')
+            ->where('destination_stockcard_detail_id', $movementId)
+            ->where('tenant_id', $tenantId)
+            ->get()
+            ->getRowArray();
+
+        if (!$transferDetail) {
+            return $resolvedCosts[$cacheKey] = $fallbackPrice;
+        }
+
+        $allocations = $db->table('rir_dispense_fifo')
+            ->where('wrs_id', (int) $transferDetail['wrs_id'])
+            ->where('tenant_id', $tenantId)
+            ->get()
+            ->getResultArray();
+
+        $totalQty = 0.0;
+        $totalCost = 0.0;
+        foreach ($allocations as $allocation) {
+            $sourceMovement = $db->table('stock_card_detail')
+                ->where('id', (int) $allocation['stockcard_detail_id'])
+                ->where('tenant_id', $tenantId)
+                ->get()
+                ->getRowArray();
+            if (!$sourceMovement) {
+                continue;
+            }
+
+            $sourceStockcard = $db->table('stock_cards')
+                ->where('id', (int) $sourceMovement['stock_card_id'])
+                ->where('tenant_id', $tenantId)
+                ->get()
+                ->getRowArray();
+            if (!$sourceStockcard || (int) $sourceStockcard['item_id'] !== (int) $transferDetail['item_id']) {
+                continue;
+            }
+
+            $qty = (float) $allocation['qty_released'];
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $totalQty += $qty;
+            $totalCost += $qty * getStockMovementUnitCost($sourceMovement, $tenantId, $visited);
+        }
+
+        return $resolvedCosts[$cacheKey] = ($totalQty > 0 ? $totalCost / $totalQty : $fallbackPrice);
     }
 }
