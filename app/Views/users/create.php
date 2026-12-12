@@ -175,7 +175,7 @@ if (GotAccess('Manage Users') == 'd-none'){
             $('#accessrightTable tbody tr').each(function() {
                 const row = $(this);
                 rows.push({                    
-                    form: row.find('.form').text().trim(),
+                    form: row.find('.form').attr('data-form-key') || row.find('.form').text().trim(),
                     access_right: row.find('.access-right-select').val(),
                    
                 });
@@ -208,14 +208,29 @@ if (GotAccess('Manage Users') == 'd-none'){
         
 
         //Populate access right table with pages
+        <?php
+        $formLabels = [
+            'BOQ' => 'BOQ — Bill of Quantities',
+            'JO' => 'JO — Job Order',
+            'PO' => 'PO — Purchase Order',
+            'RIR' => 'RIR — Receiving and Inspection Report',
+            'RS' => 'RS — Requisition Slip',
+            'WRS' => 'WRS — Withdrawal Request Slip',
+        ];
+        ?>
         <?php foreach ($forms as $key => $form) {?>
+            var formKey = <?= json_encode((string) $form['name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+            var formLabel = <?= json_encode($formLabels[$form['name']] ?? $form['name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
             var newRow = `
             <tr data-id="—" class="new-row">
-                <td contenteditable="false" class="form"><?=$form['name']?></td>               
+                <td contenteditable="false" class="form"></td>
                 <td>${createDropdown()}</td>
                 
             </tr>`;
             $('#accessrightTable tbody').prepend(newRow);
+            $('#accessrightTable tbody tr').first().find('.form')
+                .attr('data-form-key', formKey)
+                .text(formLabel);
         <?php }?>
 
         
