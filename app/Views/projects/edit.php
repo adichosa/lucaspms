@@ -62,6 +62,8 @@
                         <option value="Finished">Finished</option>
 
                         </select>
+                        <div class="form-text">Before finishing, reconcile remaining project stock.</div>
+                        <a href="<?= base_url('projects/closeout/' . $project['id']) ?>" class="btn btn-sm btn-outline-primary mt-2">Review closeout and transfer materials</a>
                     </div>
                     
                 </div>
@@ -653,12 +655,20 @@
 
 
                 } else {
-                    alert(res.message || 'Save failed.');
+                    if (res.closeout_url && confirm((res.message || 'Remaining materials must be handled before closeout.') + '\n\nOpen project closeout now?')) {
+                        window.location.href = res.closeout_url;
+                    } else {
+                        alert(res.message || 'Save failed.');
+                    }
                 }
             },
             error: function(xhr) {
                 const message = xhr.responseJSON?.message || 'Unable to save this project.';
-                alert(message);
+                if (xhr.responseJSON?.closeout_url && confirm(message + '\n\nOpen project closeout now?')) {
+                    window.location.href = xhr.responseJSON.closeout_url;
+                } else {
+                    alert(message);
+                }
             },
             complete: function() {
                 $saveButton.prop('disabled', false).text('Save');

@@ -826,6 +826,18 @@ class Projects extends Controller
             ]);
         }
 
+        $requestedStatus = (string) $this->getValueByName($data, 'status');
+        if ($requestedStatus === 'Finished' && ($project['status'] ?? '') !== 'Finished') {
+            $remainingMaterials = $this->getRemainingProjectMaterials($tenantId, $id);
+            if ($remainingMaterials) {
+                return $this->response->setStatusCode(409)->setJSON([
+                    'status' => 'error',
+                    'message' => 'This project still has unused materials. Transfer or reconcile them in project closeout before marking it Finished.',
+                    'closeout_url' => base_url('projects/closeout/' . $id),
+                ]);
+            }
+        }
+
         $numericFields = [];
         foreach (['abc', 'occ', 'rcc', 'variance', 'contract_duration', 'suspension', 'time_extension', 'rcd'] as $field) {
             $numericFields[$field] = $this->parseProjectNumber($this->getValueByName($data, $field));
@@ -1372,6 +1384,71 @@ class Projects extends Controller
         }
     }
 
+    public function closeout($id)
+    {
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+        $id = (int) $id;
+        if ($tenantId <= 0 || $id <= 0) {
+            return redirect()->to(base_url('superadmin/tenants'))->with('error', 'Please select a tenant first.');
+        }
+
+        $project = $this->projectModel->where('tenant_id', $tenantId)->find($id);
+        if (!$project) return $this->response->setStatusCode(404)->setBody('Project not found.');
+
+        $ongoingProjects = $this->projectModel
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'On-going')
+            ->where('id !=', $id)
+            ->orderBy('code', 'ASC')
+            ->findAll();
+
+        return view('projects/closeout', [
+            'title' => 'Project Closeout',
+            'page_name' => 'Project Closeout',
+            'project' => $project,
+            'materials' => $this->getRemainingProjectMaterials($tenantId, $id),
+            'ongoingProjects' => $ongoingProjects,
+        ]);
+    }
+
+    public function finish($id)
+    {
+        $tenantId = (int) session()->get('is_super_admin') === 1
+            ? (int) session()->get('active_tenant_id')
+            : (int) session()->get('tenant_id');
+        $id = (int) $id;
+        if ($tenantId <= 0 || $id <= 0) {
+            return redirect()->to(base_url('superadmin/tenants'))->with('error', 'Please select a tenant first.');
+        }
+
+        $project = $this->projectModel->where('tenant_id', $tenantId)->find($id);
+        if (!$project) return $this->response->setStatusCode(404)->setBody('Project not found.');
+        if ($this->getRemainingProjectMaterials($tenantId, $id)) {
+            return redirect()->to(base_url('projects/closeout/' . $id))
+                ->with('error', 'There are still materials on hand. Transfer or reconcile them before finishing this project.');
+        }
+
+        $this->projectModel->where('tenant_id', $tenantId)->update($id, ['status' => 'Finished']);
+        return redirect()->to(base_url('projects'))->with('success', 'Project marked as Finished.');
+    }
+
+    private function getRemainingProjectMaterials(int $tenantId, int $projectId): array
+    {
+        $rows = Database::connect()->table('stock_cards')
+            ->select('stock_cards.item_id, items.name AS item_name, items.description, COALESCE(SUM(stock_card_detail.quantity), 0) AS remaining_qty')
+            ->join('items', 'items.id = stock_cards.item_id AND items.tenant_id = stock_cards.tenant_id', 'left')
+            ->join('stock_card_detail', 'stock_card_detail.stock_card_id = stock_cards.id AND stock_card_detail.tenant_id = stock_cards.tenant_id', 'left')
+            ->where('stock_cards.tenant_id', $tenantId)
+            ->where('stock_cards.project_id', $projectId)
+            ->groupBy(['stock_cards.item_id', 'items.name', 'items.description'])
+            ->orderBy('items.name', 'ASC')
+            ->get()->getResultArray();
+
+        return array_values(array_filter($rows, static fn (array $row): bool => (float) $row['remaining_qty'] > 0.00001));
+    }
+
     
     public function search()
     {
@@ -1477,6 +1554,12 @@ class Projects extends Controller
 
         $builder = $projectModel
             ->where('tenant_id', $tenantId);
+
+        if ((string) $this->request->getVar('closeout') === '1') {
+            $builder->where('status', 'On-going');
+            $excludeProjectId = (int) $this->request->getVar('exclude_id');
+            if ($excludeProjectId > 0) $builder->where('id !=', $excludeProjectId);
+        }
 
         if (!empty($search)) {
             $builder->like('code', $search);

@@ -6,6 +6,13 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?php if (!empty($closeoutMode)): ?>
+    <div class="alert alert-info">
+        Project closeout transfer: moving remaining stock from <strong><?= esc($closeoutProject['code']) ?> — <?= esc($closeoutProject['name']) ?></strong>
+        to <strong><?= esc($closeoutDestination['code']) ?> — <?= esc($closeoutDestination['name']) ?></strong>.
+        Review quantities carefully; this WRS posts stock out and stock in together.
+    </div>
+<?php endif; ?>
     <form action="" method="post" id="wrsForm">
         <div class="row g-3 mb-3">           
             <div class="col-12 col-md-12">
@@ -90,7 +97,11 @@
                             <div class="p-2">
                                 <label for="origin_project" class="form-label">Origin-Project</label>
                                 <div class="input-group mb-3">
-                                    <select class="form-select" name="origin_project" id="origin_project" style="width:100%"></select>                                    
+                                    <select class="form-select" name="origin_project" id="origin_project" style="width:100%">
+                                        <?php if (!empty($closeoutProject)): ?>
+                                            <option value="<?= (int) $closeoutProject['id'] ?>" selected><?= esc($closeoutProject['code'] . ' — ' . $closeoutProject['name']) ?></option>
+                                        <?php endif; ?>
+                                    </select>
                                 </div>
                             </div>
                         </div>
@@ -98,7 +109,11 @@
                             <div class="p-2">
                                 <label for="destination_project" class="form-label">Destination-Project</label>
                                 <div class="input-group mb-3">
-                                    <select class="form-select" name="destination_project" id="destination_project" style="width:100%"></select>                                    
+                                    <select class="form-select" name="destination_project" id="destination_project" style="width:100%">
+                                        <?php if (!empty($closeoutDestination)): ?>
+                                            <option value="<?= (int) $closeoutDestination['id'] ?>" selected><?= esc($closeoutDestination['code'] . ' — ' . $closeoutDestination['name']) ?></option>
+                                        <?php endif; ?>
+                                    </select>
                                 </div>
                             </div>
                         </div>                 
@@ -183,6 +198,9 @@
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <script>
+    const closeoutMode = <?= !empty($closeoutMode) ? 'true' : 'false' ?>;
+    const closeoutOriginProjectId = <?= (int) ($closeoutProject['id'] ?? 0) ?>;
+    const closeoutProjectName = <?= json_encode($closeoutProject['code'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
     $(function(){
         // $('#effectivity_date').datepicker({
@@ -218,6 +236,9 @@
     });
 
     $(document).ready(function() {
+        if (closeoutMode) {
+            $('#purpose').val('Project closeout transfer from ' + closeoutProjectName);
+        }
         $('#origin_project').select2({
             placeholder: 'Search or select project',
             allowClear: true,
@@ -231,7 +252,7 @@
                 
                 data: function (params) {
                     return {
-                    search: params.term // search term from user input
+                        search: params.term
                     };
                 },
                 processResults: function (data) {
@@ -259,7 +280,9 @@
                 
                 data: function (params) {
                     return {
-                    search: params.term // search term from user input
+                        search: params.term,
+                        closeout: closeoutMode ? 1 : undefined,
+                        exclude_id: closeoutMode ? closeoutOriginProjectId : undefined
                     };
                 },
                 processResults: function (data) {
@@ -386,6 +409,10 @@
             wrs.push({ name: "approved_by", value: $("#approved_by").val()});
             wrs.push({ name: "purpose", value: $("#purpose").val()});            
             wrs.push({ name: "materials", value: rows});
+            if (closeoutMode) {
+                wrs.push({ name: "closeout_transfer", value: 1 });
+                wrs.push({ name: "closeout_origin_project_id", value: closeoutOriginProjectId });
+            }
 
             console.log("WRS",wrs);
             // return;
@@ -408,7 +435,7 @@
                             );
                         }
 
-                        window.location.href = "<?= base_url('wrs/'); ?>";
+                        window.location.href = res.closeout_url || "<?= base_url('wrs/'); ?>";
 
                     } else {
                         alert('Save failed. ' + res.msg);

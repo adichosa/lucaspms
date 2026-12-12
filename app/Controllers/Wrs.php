@@ -210,6 +210,24 @@ class Wrs extends Controller
             ->orderBy('fullname', 'ASC')
             ->findAll();
 
+        $data['closeoutMode'] = (string) $this->request->getGet('closeout') === '1';
+        $data['closeoutProject'] = null;
+        $data['closeoutDestination'] = null;
+        if ($data['closeoutMode']) {
+            $originId = (int) $this->request->getGet('origin_project_id');
+            $destinationId = (int) $this->request->getGet('destination_project_id');
+            $data['closeoutProject'] = $this->projectModel
+                ->where('tenant_id', $tenantId)->find($originId);
+            $data['closeoutDestination'] = $this->projectModel
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'On-going')
+                ->find($destinationId);
+            if (!$data['closeoutProject'] || !$data['closeoutDestination'] || $originId === $destinationId) {
+                return redirect()->to(base_url('projects/closeout/' . $originId))
+                    ->with('error', 'Choose a valid On-going destination project for this transfer.');
+            }
+        }
+
         return view('wrs/create', $data);
     }
     
@@ -241,6 +259,22 @@ class Wrs extends Controller
 
         $wrsNo = $this->getValueByName($data, 'wrs_no');
         $originProjectId = (int) $this->getValueByName($data, 'origin_project');
+        $destinationProjectId = (int) $this->getValueByName($data, 'destination_project');
+        $closeoutTransfer = (int) $this->getValueByName($data, 'closeout_transfer') === 1;
+
+        if ($closeoutTransfer) {
+            $closeoutOriginId = (int) $this->getValueByName($data, 'closeout_origin_project_id');
+            $originProject = $this->projectModel->where('tenant_id', $tenantId)->find($originProjectId);
+            $destinationProject = $this->projectModel->where('tenant_id', $tenantId)
+                ->where('status', 'On-going')->find($destinationProjectId);
+            if ($closeoutOriginId <= 0 || $originProjectId !== $closeoutOriginId
+                || !$originProject || !$destinationProject || $originProjectId === $destinationProjectId) {
+                return $this->response->setStatusCode(400)->setJSON([
+                    'status' => 'error',
+                    'msg' => 'Project closeout transfers require the selected source and a different On-going destination.'
+                ]);
+            }
+        }
 
         $exists = $this->wrsModel
             ->where('wrs_no', $wrsNo)
@@ -271,6 +305,36 @@ class Wrs extends Controller
         $db->transBegin();
 
         try {
+            $materials = $this->getValueByName($data, 'materials');
+            if ($closeoutTransfer) {
+                if (!is_array($materials) || !$materials) {
+                    throw new \RuntimeException('Add at least one material and issue quantity for this closeout transfer.');
+                }
+
+                $plannedByItem = [];
+                foreach ($materials as $row) {
+                    $itemId = (int) ($row->item_id ?? 0);
+                    $quantity = (float) ($row->qty_issued ?? 0);
+                    if ($itemId <= 0 || $quantity <= 0) {
+                        throw new \RuntimeException('Each closeout transfer line needs an item and a positive issued quantity.');
+                    }
+                    $plannedByItem[$itemId] = ($plannedByItem[$itemId] ?? 0) + $quantity;
+                }
+
+                foreach ($plannedByItem as $itemId => $quantity) {
+                    $balance = $db->table('stock_cards')
+                        ->select('COALESCE(SUM(stock_card_detail.quantity), 0) AS balance', false)
+                        ->join('stock_card_detail', 'stock_card_detail.stock_card_id = stock_cards.id AND stock_card_detail.tenant_id = stock_cards.tenant_id', 'left')
+                        ->where('stock_cards.tenant_id', $tenantId)
+                        ->where('stock_cards.project_id', $originProjectId)
+                        ->where('stock_cards.item_id', $itemId)
+                        ->get()->getRowArray();
+                    if (!$balance || $quantity > (float) $balance['balance'] + 0.00001) {
+                        throw new \RuntimeException('Transfer quantity exceeds the project balance for item #' . $itemId . '.');
+                    }
+                }
+            }
+
             $wrsData = [
                 'document_no' => $this->getValueByName($data, 'document_no'),
                 'revision_no' => $this->getValueByName($data, 'revision_no'),
@@ -280,7 +344,9 @@ class Wrs extends Controller
                 'date_needed' => $dateNeeded,
                 'origin_project_id' => $originProjectId,
                 'destination_project_id' => (int) $this->getValueByName($data, 'destination_project'),
-                'purpose' => $this->getValueByName($data, 'purpose'),
+                'purpose' => $closeoutTransfer
+                    ? 'Project closeout transfer from ' . $originProject['code']
+                    : $this->getValueByName($data, 'purpose'),
                 'requested_by' => $requestedBy,
                 'prepared_by' => $preparedBy,
                 'approved_by' => $approvedBy,
@@ -293,8 +359,6 @@ class Wrs extends Controller
             }
 
             $wrsId = $this->wrsModel->getInsertID();
-
-            $materials = $this->getValueByName($data, 'materials');
 
             $warnings = [];
 
@@ -325,7 +389,8 @@ class Wrs extends Controller
             return $this->response->setJSON([
                 'status' => 'success',
                 'msg' => 'WRS saved successfully.',
-                'warnings' => $warnings
+                'warnings' => $warnings,
+                'closeout_url' => $closeoutTransfer ? base_url('projects/closeout/' . $originProjectId) : null,
             ]);
 
         } catch (\Throwable $e) {
@@ -812,6 +877,13 @@ class Wrs extends Controller
             ]);
         }
 
+        if (str_starts_with((string) ($wrs['purpose'] ?? ''), 'Project closeout transfer from ')) {
+            return $this->response->setStatusCode(409)->setJSON([
+                'status' => 'error',
+                'msg' => 'A project closeout transfer is locked to preserve the finished project stock history.'
+            ]);
+        }
+
         $wrsNo = $this->getValueByName($data, 'wrs_no');
         $originProjectId = (int) $this->getValueByName($data, 'origin_project');
         $destinationProjectId = (int) $this->getValueByName($data, 'destination_project');
@@ -938,6 +1010,10 @@ class Wrs extends Controller
 
             if (!$wrs) {
                 throw new \RuntimeException('WRS record not found.');
+            }
+
+            if (str_starts_with((string) ($wrs['purpose'] ?? ''), 'Project closeout transfer from ')) {
+                throw new \RuntimeException('Project closeout transfer records cannot be deleted.');
             }
 
             $details = $this->wrsdetailModel

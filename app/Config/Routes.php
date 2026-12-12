@@ -202,6 +202,8 @@ $routes->group('projects', ['filter' => 'auth'],function ($routes) {
      $routes->post('inventory_store', 'Projects::inventory_store');
     $routes->get('edit/(:num)', 'Projects::edit/$1');
     $routes->post('update/(:num)', 'Projects::update/$1');
+    $routes->get('closeout/(:num)', 'Projects::closeout/$1');
+    $routes->post('closeout/(:num)/finish', 'Projects::finish/$1');
     $routes->get('delete/(:num)', 'Projects::delete/$1');
     
     
