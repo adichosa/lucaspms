@@ -942,104 +942,103 @@ class Report extends BaseController
         $tenantId = (int) session()->get('is_super_admin') === 1
             ? (int) session()->get('active_tenant_id')
             : (int) session()->get('tenant_id');
-        $base64 = $this->tenantLetterhead($tenantId);
-
-
-        $rirs = $this->rirModel->where(['control_no'=>$control_no])->findAll();
-        
-        $details=[];
-        $projects=[];
-        
-        $rss=[];
-        $rss_date=[];
-        $pos=[];
-        $pos_date=[];
-
-        foreach ($rirs as $key2 => $rir) {
-            $detail=[]; 
-            
-            $rir['supplier'] = $this->rirModel->select("suppliers.name")
-                ->join('po','po.id=rir.po_id')
-                ->join('suppliers','suppliers.id=po.supplier_id')
-                ->where(['po.id'=>$rir['po_id']])
-                ->findAll()[0]['name'];
-
-                // dd($po);
-
-            $rir['inspected_by'] = $this->userModel->find($rir['inspected_by']);
-            $rir['approved_by'] = $this->userModel->find($rir['approved_by']);  
-            
-            if ($rir['inspected_by']) $rir['inspected_by']['formatted_name'] = formatEmployeeName($rir['inspected_by']);
-            if ($rir['approved_by']) $rir['approved_by']['formatted_name'] = formatEmployeeName($rir['approved_by']);
-
-            // $po['project'] = $this->projectModel->find($po['project_id']);
-            array_push($projects, $this->poModel->select('projects.code')
-                ->join('rs','rs.id=po.rs_id', 'RIGHT')
-                ->join('projects','projects.id=rs.project_id','RIGHT')
-                ->where(['po.id'=>$rir['po_id']])
-                ->findAll()[0]['code']);
-            
-                
-
-            $detail = $this->rirdetailModel->where(['rir_id'=>$rir['id']])->findAll();
-         
-        
-             //form category list
-            foreach ($detail as $key => $value) {
-                $detail[$key]['item'] = $this->itemModel->find($value['item_id']);
-                array_push($details, $detail[$key]);
-            }
-            
-            array_push(
-                $rss, 
-                $this->rsModel->select('rs.rs_no')
-                    ->join('po','po.rs_id=rs.id','RIGHT')
-                    ->join('rir','rir.po_id=po.id','RIGHT')
-                    ->where(['rir.id'=>$rir['id']])
-                    ->findAll()[0]['rs_no']);
-
-            array_push(
-                $rss_date, 
-                $this->rsModel->select('rs.date_requested')
-                    ->join('po','po.rs_id=rs.id','RIGHT')
-                    ->join('rir','rir.po_id=po.id','RIGHT')
-                    ->where(['rir.id'=>$rir['id']])
-                    ->findAll()[0]['date_requested']);
-            
-            array_push(
-                $pos, 
-                $this->poModel->select('po.po_no')  
-                    ->distinct()                  
-                    ->join('rir','rir.po_id=po.id','RIGHT')
-                    ->where(['rir.id'=>$rir['id']])
-                    ->findAll()[0]['po_no']
-                
-            
-            );
-
-            array_push(
-                $pos_date, 
-                $this->poModel->select('po.date')  
-                    ->distinct()                  
-                    ->join('rir','rir.po_id=po.id','RIGHT')
-                    ->where(['rir.id'=>$rir['id']])
-                    ->findAll()[0]['date']
-                
-            
-            );
-            
+        if ($tenantId <= 0) {
+            return $this->response->setStatusCode(403)->setBody('Invalid tenant context.');
         }
 
-        $rir['project'] = implode(', ', $projects);
+        $db = \Config\Database::connect();
+        $rirs = $db->table('rir')
+            ->where('control_no', $control_no)
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id', 'ASC')
+            ->get()->getResultArray();
 
-        $rir['detail']=$details;
-        $rir['rs']= implode(', ', array_unique($rss));
-        $rir['rs_date']= implode(', ', array_unique($rss_date));
-        $rir['po']= implode(', ', array_unique($pos));
-        $rir['po_date']= implode(', ', array_unique($pos_date));
+        if (!$rirs) {
+            return $this->response->setStatusCode(404)->setBody('RIR not found.');
+        }
 
+        try {
+            $base64 = $this->tenantLetterhead($tenantId);
+        } catch (\Throwable $exception) {
+            log_message('warning', 'RIR report letterhead unavailable for tenant {tenant}: {message}', [
+                'tenant' => $tenantId,
+                'message' => $exception->getMessage(),
+            ]);
+            $base64 = '';
+        }
 
-        // dd($rir);
+        // Keep the shared form metadata from a stable row; aggregate values that
+        // can legitimately vary across RIR rows sharing the control number.
+        $rir = $rirs[0];
+        $details = [];
+        $suppliers = $projects = $rss = $rssDates = $pos = $poDates = [];
+        $receivedDates = $deliveryReceipts = $inspectors = $approvers = [];
+
+        foreach ($rirs as $entry) {
+            $receivedDates[] = $this->formatRirDate($entry['date_received'] ?? null);
+            $deliveryReceipts[] = $entry['dr_no'] ?? null;
+
+            $related = $db->table('po')
+                ->select('po.po_no, po.date AS po_date, suppliers.name AS supplier_name, rs.rs_no, rs.date_requested, projects.code AS project_code')
+                ->join('suppliers', 'suppliers.id = po.supplier_id AND suppliers.tenant_id = po.tenant_id', 'left')
+                ->join('rs', 'rs.id = po.rs_id AND rs.tenant_id = po.tenant_id', 'left')
+                ->join('projects', 'projects.id = rs.project_id AND projects.tenant_id = rs.tenant_id', 'left')
+                ->where('po.id', $entry['po_id'])
+                ->where('po.tenant_id', $tenantId)
+                ->get()->getRowArray();
+
+            if ($related) {
+                $suppliers[] = $related['supplier_name'] ?? null;
+                $projects[] = $related['project_code'] ?? null;
+                $rss[] = $related['rs_no'] ?? null;
+                $rssDates[] = $this->formatRirDate($related['date_requested'] ?? null);
+                $pos[] = $related['po_no'] ?? null;
+                $poDates[] = $this->formatRirDate($related['po_date'] ?? null);
+            }
+
+            foreach (['inspected_by' => 'inspectors', 'approved_by' => 'approvers'] as $field => $target) {
+                $userId = (int) ($entry[$field] ?? 0);
+                if ($userId <= 0) continue;
+                $employee = $db->table('users')->where('id', $userId)->where('tenant_id', $tenantId)->get()->getRowArray();
+                if ($employee) {
+                    if ($target === 'inspectors') $inspectors[] = formatEmployeeName($employee);
+                    else $approvers[] = formatEmployeeName($employee);
+                }
+            }
+
+            $rirDetails = $db->table('rir_detail')
+                ->where('rir_id', $entry['id'])
+                ->where('tenant_id', $tenantId)
+                ->orderBy('id', 'ASC')
+                ->get()->getResultArray();
+
+            foreach ($rirDetails as $detail) {
+                $item = $db->table('items')
+                    ->where('id', $detail['item_id'])
+                    ->where('tenant_id', $tenantId)
+                    ->get()->getRowArray();
+                $detail['item'] = $item ?: ['description' => 'Item unavailable'];
+                $details[] = $detail;
+            }
+        }
+
+        $unique = static fn (array $values): array => array_values(array_unique(array_filter(
+            $values,
+            static fn ($value): bool => $value !== null && $value !== ''
+        )));
+        $rir['supplier'] = implode(', ', $unique($suppliers)) ?: '—';
+        $rir['project'] = implode(', ', $unique($projects)) ?: '—';
+        $rir['rs'] = implode(', ', $unique($rss)) ?: '—';
+        $rir['rs_date_display'] = implode(', ', $unique($rssDates)) ?: '—';
+        $rir['po'] = implode(', ', $unique($pos)) ?: '—';
+        $rir['po_date_display'] = implode(', ', $unique($poDates)) ?: '—';
+        $rir['date_received_display'] = implode(', ', $unique($receivedDates)) ?: '—';
+        $rir['dr_no'] = implode(', ', $unique($deliveryReceipts)) ?: '—';
+        $rir['inspected_by_names'] = implode(', ', $unique($inspectors)) ?: '—';
+        $rir['approved_by_names'] = implode(', ', $unique($approvers)) ?: '—';
+        $rir['detail'] = $details;
+
+        $rir['effectivity_date_display'] = $this->formatRirDate($rir['effectivity_date'] ?? null) ?: '—';
 
         $data = [
             "title"     => "Receiving and Inspection Report",
@@ -1074,6 +1073,13 @@ class Report extends BaseController
             ->setHeader('Content-Disposition', 'inline; filename="rir.pdf"')
             ->setBody($pdf);
         
+    }
+
+    private function formatRirDate(?string $date): ?string
+    {
+        if (!$date) return null;
+        $timestamp = strtotime($date);
+        return $timestamp === false ? null : date('m/d/Y', $timestamp);
     }
 
     public function wrs($id)

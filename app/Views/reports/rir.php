@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title><?=$title?></title>
+<title><?= esc($title) ?></title>
     <meta charset="UTF-8">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <style>
@@ -146,24 +146,24 @@ th, td {
     <table class="table table-bordered">
         <tr>
             <td rowspan="3" style="width:60%;">
-                <img src="<?=$logo?>" alt="Letterhead">
+                <?php if (!empty($logo)): ?><img src="<?= esc($logo, 'attr') ?>" alt="Letterhead"><?php endif; ?>
             </td>
             <td style="width:20%;">Document No.</td>
             <td style="width:20%;">
-                <?=$rir['document_no']?>
+                <?= esc($rir['document_no'] ?? '') ?>
             </td>
         </tr>
         <tr>
             <td>Revision No.</td>
-            <td><?=sprintf("%02d", $rir['revision_no'])?></td>
+            <td><?= sprintf("%02d", (int) ($rir['revision_no'] ?? 0)) ?></td>
         </tr>
         <tr>
             <td>Effectivity Date</td>
-            <td><?=date('m/d/Y', strtotime($rir['effectivity_date']))?></td>
+            <td><?= esc($rir['effectivity_date_display'] ?? '—') ?></td>
         </tr>
         <tr>
             <td colspan="3">
-                <strong><?=$title?></strong>
+                <strong><?= esc($title) ?></strong>
             </td>
         </tr>
     </table>
@@ -186,7 +186,7 @@ th, td {
                 <td class="table no-border">&nbsp;</td>
                 <td class="table no-border text-center" 
                 style="color:gray;font-size:16px;font-family: 'Courier New', Courier, monospace;">
-                    <strong><?=$rir['control_no']?></strong></td>
+                    <strong><?= esc($rir['control_no'] ?? '') ?></strong></td>
             </tr>
         </table>
         <?php
@@ -198,25 +198,25 @@ th, td {
         <table style="padding-bottom:5px;" class="table table-auto no-border">
             <tr>
                 <td class=" no-border ">Date Received:</td>
-                <td class=" no-border border-bottom "><?=date('m/d/Y',strtotime($rir['date_received']));?></td>
+                <td class=" no-border border-bottom "><?= esc($rir['date_received_display'] ?? '—') ?></td>
                 <td class=" no-border ps-3" >Supplier:</td>
-                <td class=" no-border border-bottom" colspan="3"><?=$rir['supplier'];?></td>
+                <td class=" no-border border-bottom" colspan="3"><?= esc($rir['supplier'] ?? '—') ?></td>
             </tr>    
             <tr>
                 <td class="w-25 table no-border">Project/ Warehouse Code:</td>
-                <td class="w-25 no-border border-bottom "><?=$rir['project'];?></td>
+                <td class="w-25 no-border border-bottom "><?= esc($rir['project'] ?? '—') ?></td>
                 <td class=" no-border ps-3">MRS#:</td>
-                <td class="w-25 no-border border-bottom"><?=$rir['rs'];?></td>
+                <td class="w-25 no-border border-bottom"><?= esc($rir['rs'] ?? '—') ?></td>
                 <td class=" no-border ">Date:</td>
-                <td class=" no-border border-bottom"><?=date('m/d/Y',strtotime($rir['rs_date']));?></td>
+                <td class=" no-border border-bottom"><?= esc($rir['rs_date_display'] ?? '—') ?></td>
             </tr>
             <tr>
                 <td class=" no-border ">SI/DR#:</td>
-                <td class=" no-border border-bottom "><?=$rir['dr_no']?></td>
+                <td class=" no-border border-bottom "><?= esc($rir['dr_no'] ?? '—') ?></td>
                 <td class=" no-border ps-3">PO#:</td>
-                <td class=" no-border border-bottom"><?=$rir['po']?></td>
+                <td class=" no-border border-bottom"><?= esc($rir['po'] ?? '—') ?></td>
                 <td class=" no-border ">Date:</td>
-                <td class=" no-border border-bottom"><?=date('m/d/Y',strtotime($rir['po_date']))?></td>
+                <td class=" no-border border-bottom"><?= esc($rir['po_date_display'] ?? '—') ?></td>
             </tr>
         </table>
 
@@ -240,10 +240,10 @@ th, td {
                 <?php foreach ($items as $key => $value) { ?>
                     <tr>
                         <td class="text-center"><?=$no++?></td>
-                        <td class="text-center"><?=$value['item']['description']?></td>
-                        <td class="text-center"><?=$value['qty']?></td>            
-                        <td class="text-center"><?=number_format($value['price'],2)?></td>
-                        <td class="text-center"><?=number_format($value['amount'],2)?></td>
+                        <td class="text-center"><?= esc($value['item']['description'] ?? '') ?></td>
+                        <td class="text-center"><?= esc($value['qty'] ?? '') ?></td>
+                        <td class="text-center"><?= number_format((float) ($value['price'] ?? 0), 2) ?></td>
+                        <td class="text-center"><?= number_format((float) ($value['amount'] ?? 0), 2) ?></td>
                         <td></td>
                     </tr>
                 <?php } ?>
@@ -267,9 +267,9 @@ th, td {
             <table class="signatures">
                 <tr>
                     <td class="table no-border" style="width:70px;">Inspected By:</td>
-                    <td class="table" style="width:120px;border-bottom:1px solid #000; text-align:center;"><b><?=@$rir['inspected_by']['formatted_name']?></b></td>
+                    <td class="table" style="width:120px;border-bottom:1px solid #000; text-align:center;"><b><?= esc($rir['inspected_by_names'] ?? '—') ?></b></td>
                     <td class="table no-border" style="width:70px;">Received By:</td>
-                    <td class="table" style="width:120px;border-bottom:1px solid #000; text-align:center;"><b><?=@$rir['approved_by']['formatted_name']?></b></td>
+                    <td class="table" style="width:120px;border-bottom:1px solid #000; text-align:center;"><b><?= esc($rir['approved_by_names'] ?? '—') ?></b></td>
                 </tr> 
                 
             </table>
