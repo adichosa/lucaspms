@@ -92,6 +92,11 @@
                 <div class="h3 fw-bold mt-3 mb-1">₱<?= number_format((int) $plan['monthly']) ?><span class="fs-6 fw-normal text-secondary"> / month</span></div>
                 <p class="small text-secondary mb-3">No charge during your <?= (int) config('SubscriptionPlans')->trialDays ?>-day trial.</p>
                 <p class="text-secondary"><?= esc($plan['summary']) ?></p>
+                <ul class="list-unstyled small mb-3">
+                    <?php foreach (($plan['user_limits'] ?? []) as $role => $limit): ?>
+                        <li class="mb-1"><i class="bi bi-people text-primary me-2"></i><?= (int) $limit ?> <?= esc(ucfirst($role)) ?> account<?= (int) $limit === 1 ? '' : 's' ?></li>
+                    <?php endforeach; ?>
+                </ul>
                 <ul class="list-unstyled mb-0">
                     <?php foreach ($plan['features'] as $feature): ?><li class="mb-2"><i class="bi bi-check2 text-success me-2"></i><?= esc($feature) ?></li><?php endforeach; ?>
                 </ul>

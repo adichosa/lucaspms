@@ -157,6 +157,10 @@ class Users extends BaseController
         if (!$this->validAssignableRole($roleId)) {
             return $this->response->setJSON(['status' => 'error','msg'=>'Invalid role selected.']);
         }
+        $limitError = $this->rolePlanLimitError($tenantId, $roleId);
+        if ($limitError !== null) {
+            return $this->response->setJSON(['status' => 'error', 'msg' => $limitError]);
+        }
         $rights = $this->validatedAccessRights($this->getValueByName($data, 'access_rights'));
         if ($rights === null) {
             return $this->response->setJSON(['status' => 'error','msg'=>'Invalid access rights.']);
@@ -231,6 +235,10 @@ class Users extends BaseController
             $roleId = (int) $this->getValueByName($data, 'role');
             if (!$this->validAssignableRole($roleId)) {
                 return $this->response->setJSON(['status' => 'error', 'msg' => 'Invalid role selected.']);
+            }
+            $limitError = $this->rolePlanLimitError($tenantId, $roleId, (int) $id);
+            if ($limitError !== null) {
+                return $this->response->setJSON(['status' => 'error', 'msg' => $limitError]);
             }
             $rights = $this->validatedAccessRights($this->getValueByName($data, 'access_rights'));
             if ($rights === null) {
@@ -491,6 +499,54 @@ class Users extends BaseController
     {
         return $roleId > 0 && \Config\Database::connect()->table('roles')
             ->where('id', $roleId)->where('special', 0)->countAllResults() > 0;
+    }
+
+    private function rolePlanLimitError(int $tenantId, int $roleId, int $excludeUserId = 0): ?string
+    {
+        $role = $this->roleModel->find($roleId);
+        $roleKey = $this->planRoleKey((string) ($role['name'] ?? ''));
+        if ($roleKey === null) return null;
+
+        $tenant = \Config\Database::connect()->table('tenants')
+            ->select('subscription_plan')->where('id', $tenantId)->get()->getRowArray();
+        $plans = config('SubscriptionPlans')->plans;
+        $plan = null;
+        foreach ($plans as $candidate) {
+            if (strcasecmp($candidate['name'], (string) ($tenant['subscription_plan'] ?? '')) === 0) {
+                $plan = $candidate;
+                break;
+            }
+        }
+        $limit = $plan['user_limits'][$roleKey] ?? null;
+        if ($limit === null) return null;
+
+        $matchingRoleIds = [];
+        foreach ($this->roleModel->where('special', 0)->findAll() as $candidateRole) {
+            if ($this->planRoleKey((string) ($candidateRole['name'] ?? '')) === $roleKey) {
+                $matchingRoleIds[] = (int) $candidateRole['id'];
+            }
+        }
+        if (!$matchingRoleIds) $matchingRoleIds = [$roleId];
+
+        $builder = \Config\Database::connect()->table('users')
+            ->where('tenant_id', $tenantId)->where('is_super_admin', 0)
+            ->whereIn('role_id', $matchingRoleIds);
+        if ($excludeUserId > 0) $builder->where('id !=', $excludeUserId);
+        $count = $builder->countAllResults();
+        if ($count < (int) $limit) return null;
+
+        return ucfirst($roleKey) . ' account limit reached for the ' . $plan['name']
+            . ' plan (' . (int) $limit . '). Upgrade your plan to add another ' . $roleKey . '.';
+    }
+
+    private function planRoleKey(string $roleName): ?string
+    {
+        return match (strtolower(trim($roleName))) {
+            'admin', 'administrator' => 'admin',
+            'editor' => 'editor',
+            'viewer' => 'viewer',
+            default => null,
+        };
     }
 
     private function validatedAccessRights($rights): ?array

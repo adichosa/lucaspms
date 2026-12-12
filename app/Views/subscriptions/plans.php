@@ -38,6 +38,9 @@
                         <p class="small text-secondary">Monthly billing. Annual billing can be arranged with LucasPMS.</p>
                         <hr>
                         <ul class="list-unstyled feature-list mb-4">
+                            <?php foreach (($plan['user_limits'] ?? []) as $role => $limit): ?>
+                                <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i><?= (int) $limit ?> <?= esc(ucfirst($role)) ?> account<?= (int) $limit === 1 ? '' : 's' ?></li>
+                            <?php endforeach; ?>
                             <?php foreach ($plan['features'] as $feature): ?>
                                 <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i><?= esc($feature) ?></li>
                             <?php endforeach; ?>

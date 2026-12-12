@@ -110,6 +110,11 @@ $daysRemaining = !empty($tenant['subscription_expires_at'])
                         <h6 class="fw-bold"><?= esc($plan['name']) ?></h6>
                         <div class="h4 mb-1">₱<?= number_format((int) $plan['monthly']) ?><small class="fs-6 text-secondary fw-normal"> / mo</small></div>
                         <p class="small text-secondary mb-0"><?= esc($plan['summary']) ?></p>
+                        <ul class="small text-secondary ps-3 mt-2 mb-0">
+                            <?php foreach (($plan['user_limits'] ?? []) as $role => $limit): ?>
+                                <li><?= (int) $limit ?> <?= esc(ucfirst($role)) ?> account<?= (int) $limit === 1 ? '' : 's' ?></li>
+                            <?php endforeach; ?>
+                        </ul>
                         <?php if (!empty($canManageBilling)): ?>
                             <a class="btn btn-sm btn-outline-primary mt-3" href="<?= base_url('billing/checkout/' . $planKey) ?>">Choose <?= esc($plan['name']) ?></a>
                         <?php endif; ?>
