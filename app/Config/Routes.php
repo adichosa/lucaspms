@@ -235,6 +235,7 @@ $routes->group('equipments', ['filter' => 'auth'],function ($routes) {
     $routes->get('get-equipments', 'Equipments::getEquipments');
     $routes->get('history/(:num)', 'Equipments::history/$1');
     $routes->post('history/(:num)', 'Equipments::history/$1');
+    $routes->get('fuel/(:num)', 'Equipments::fuel/$1');
 });
 
 $routes->group('equipment-operators', ['filter' => 'auth'],function ($routes) {
