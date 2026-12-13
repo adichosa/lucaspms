@@ -28,14 +28,14 @@ class Database extends Config
         'DSN'          => '',
         'hostname'     => 'localhost',
 
-        'username'     => 'pms_user',
-        'password'     => 'NeverOnSunday01@@',
-        'database'     => 'lucaspms_db',
+        // 'username'     => 'pms_user',
+        // 'password'     => 'NeverOnSunday01@@',
+        // 'database'     => 'lucaspms_db',
         
 
-        // 'username'     => 'root',
-        // 'password'     => '',
-        // 'database'     => 'lucaspms_db',
+        'username'     => 'root',
+        'password'     => '',
+        'database'     => 'lucaspms_db',
         
 
 

@@ -1,66 +1,223 @@
+<?php
+$canonicalUrl = current_url();
+$demoUrl = !empty($supportEmail) ? 'mailto:' . $supportEmail . '?subject=' . rawurlencode('Book a LucasPMS demo') : '#product-demo';
+$demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true"';
+?>
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Plans | LucasPMS</title>
-    <link rel="stylesheet" href="<?= base_url('public/css/adminlte.css') ?>">
+    <title>Construction Management Software Philippines | LucasPMS</title>
+    <meta name="description" content="Manage construction projects, material inventory, purchase orders, and project costs in one cloud-based system. Start your 14-day LucasPMS free trial.">
+    <link rel="canonical" href="<?= esc($canonicalUrl, 'attr') ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Construction Project Management Software Plans | LucasPMS">
+    <meta property="og:description" content="One platform for construction project management, purchasing, inventory, and cost monitoring. Explore LucasPMS plans.">
+    <meta property="og:url" content="<?= esc($canonicalUrl, 'attr') ?>">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Construction Project Management Software Plans | LucasPMS">
+    <meta name="twitter:description" content="Manage construction projects, purchasing, inventory, and costs in one workspace.">
+    <link rel="stylesheet" href="<?= base_url('public/css/bootstrap@5.3.2/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <style>
-        body { background: #f4f7fb; color: #182230; }
-        .pricing-shell { max-width: 1180px; }
-        .pricing-hero { padding: 3.5rem 1rem 2.25rem; text-align: center; }
-        .plan-card { height: 100%; border: 1px solid #e4e9f0; border-radius: 1rem; box-shadow: 0 12px 35px rgba(24,34,48,.06); }
-        .plan-card.popular { border: 2px solid #0d6efd; transform: translateY(-6px); }
-        .plan-price { font-size: 2.4rem; font-weight: 700; letter-spacing: -.04em; }
-        .feature-list { min-height: 142px; }
-        @media (max-width: 768px) { .plan-card.popular { transform: none; } .feature-list { min-height: 0; } }
+        :root { --ink:#172b4d; --muted:#61718a; --blue:#1459d9; --blue-dark:#0d347a; --pale:#f2f6ff; --line:#e1e8f2; }
+        html { scroll-behavior:smooth; scroll-padding-top:5rem; }
+        body { color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+        .site-nav { background:#fff; border-bottom:1px solid var(--line); }
+        .brand-logo { width:3.5rem; height:3.5rem; object-fit:contain; }
+        .nav-link { color:var(--ink); font-weight:600; }
+        .hero { overflow:hidden; background:radial-gradient(ellipse at 80% 45%,#dceaff 0,transparent 37%),linear-gradient(135deg,#f7faff,#edf4ff); }
+        .hero-inner { padding-top:5.5rem; padding-bottom:5.5rem; }
+        .eyebrow { color:var(--blue); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+        .hero h1 { max-width:720px; font-size:clamp(2.7rem,5vw,4.7rem); line-height:1.04; letter-spacing:-.055em; }
+        .hero-copy { max-width:610px; color:var(--muted); font-size:1.2rem; }
+        .btn-primary { background:var(--blue); border-color:var(--blue); }
+        .btn-primary:hover { background:#1049b3; border-color:#1049b3; }
+        .hero-art { min-height:370px; position:relative; display:grid; place-items:center; }
+        .flow-card { z-index:1; width:min(100%,470px); padding:1.5rem; border:1px solid #dce5f2; border-radius:1.35rem; background:#fff; box-shadow:0 25px 70px rgba(25,55,105,.15); transform:rotate(-2deg); }
+        .flow-title { font-size:.85rem; color:var(--muted); }
+        .flow-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-top:1.1rem; }
+        .flow-item { min-height:102px; padding:1rem; border:1px solid var(--line); border-radius:.9rem; background:#fbfdff; }
+        .flow-item i { display:block; margin-bottom:.55rem; color:var(--blue); font-size:1.25rem; }
+        .flow-item strong { display:block; font-size:.91rem; }
+        .flow-item span { color:var(--muted); font-size:.76rem; }
+        .flow-lines { position:absolute; width:92%; height:87%; border:1px dashed #9ab8ed; border-radius:48% 52% 45% 55%; transform:rotate(14deg); }
+        .section-pad { padding:5.5rem 0; }
+        .section-heading { max-width:760px; margin:0 auto 3rem; text-align:center; }
+        .section-heading h2 { margin-top:.7rem; font-size:clamp(2rem,3.5vw,3rem); letter-spacing:-.04em; }
+        .section-heading p { color:var(--muted); font-size:1.08rem; }
+        .problem-section { background:#fff; }
+        .problem-card,.feature-card { height:100%; padding:1.5rem; border:1px solid var(--line); border-radius:1rem; background:#fff; }
+        .problem-card { display:flex; align-items:flex-start; gap:1rem; }
+        .problem-card i { display:grid; flex:0 0 2.5rem; width:2.5rem; height:2.5rem; place-items:center; border-radius:.75rem; color:#b44b32; background:#fff1eb; }
+        .problem-card p { margin:0; font-weight:650; }
+        .feature-section { background:var(--pale); }
+        .feature-card { border-color:transparent; box-shadow:0 8px 25px rgba(25,55,105,.045); }
+        .feature-card i { display:grid; width:3rem; height:3rem; margin-bottom:1rem; place-items:center; border-radius:.9rem; color:var(--blue); background:#e8f0ff; font-size:1.35rem; }
+        .feature-card h3 { font-size:1.05rem; }
+        .feature-card p { margin:0; color:var(--muted); font-size:.92rem; }
+        .demo-section { background:#fff; }
+        .media-placeholder { height:100%; min-height:270px; display:grid; place-items:center; padding:2rem; border:1px dashed #9db5da; border-radius:1.2rem; color:var(--muted); background:linear-gradient(145deg,#f7faff,#eef4ff); text-align:center; }
+        .media-placeholder i { display:block; margin-bottom:.8rem; color:var(--blue); font-size:2rem; }
+        .media-placeholder strong { display:block; margin-bottom:.4rem; color:var(--ink); }
+        .pricing-section { background:#f7f9fc; }
+        .plan-card { height:100%; border:1px solid var(--line); border-radius:1rem; box-shadow:0 12px 35px rgba(24,34,48,.055); }
+        .plan-card.popular { border:2px solid var(--blue); transform:translateY(-7px); }
+        .plan-price { font-size:2.4rem; font-weight:750; letter-spacing:-.045em; }
+        .plan-price small { font-size:.92rem; font-weight:450; letter-spacing:0; color:var(--muted); }
+        .faq-section { background:#fff; }
+        .accordion-item { border:1px solid var(--line); border-radius:.8rem!important; overflow:hidden; }
+        .accordion-button { color:var(--ink); font-weight:700; }
+        .accordion-button:not(.collapsed) { color:var(--blue); background:#f4f7ff; box-shadow:none; }
+        .accordion-button:focus { box-shadow:0 0 0 .2rem rgba(20,89,217,.15); }
+        .final-cta { padding:4rem 1rem; color:#fff; background:linear-gradient(120deg,#0d347a,#1459d9); text-align:center; }
+        .final-cta p { color:#d9e6ff; }
+        footer { padding:1.5rem 0; color:var(--muted); background:#f7f9fc; font-size:.9rem; }
+        @media(max-width:767.98px) { .hero-inner { padding-top:4rem; padding-bottom:3.5rem; } .hero-art { min-height:320px; } .section-pad { padding:4rem 0; } .plan-card.popular { transform:none; } }
+        @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
     </style>
 </head>
 <body>
-<main class="container pricing-shell pb-5">
-    <header class="pricing-hero">
-        <a href="<?= base_url('login') ?>" class="text-decoration-none fw-semibold">LucasPMS</a>
-        <h1 class="display-5 fw-bold mt-3">Choose a plan for your team</h1>
-        <p class="lead text-secondary mb-2">Construction projects, purchasing, stock, and cost tracking in one workspace.</p>
-        <span class="badge text-bg-primary-subtle text-primary-emphasis">Every new workspace starts with a <?= (int) $trialDays ?>-day trial</span>
-    </header>
-
-    <div class="row g-4 align-items-stretch">
-        <?php foreach ($plans as $key => $plan): ?>
-            <div class="col-md-4">
-                <section class="card plan-card <?= !empty($plan['popular']) ? 'popular' : '' ?>">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <?php if (!empty($plan['popular'])): ?><span class="badge text-bg-primary align-self-start mb-3">Most popular</span><?php endif; ?>
-                        <h2 class="h4 fw-bold"><?= esc($plan['name']) ?></h2>
-                        <p class="text-secondary"><?= esc($plan['summary']) ?></p>
-                        <div class="plan-price">₱<?= number_format((int) $plan['monthly']) ?><span class="fs-6 fw-normal text-secondary"> / month</span></div>
-                        <p class="small text-secondary">Monthly billing. Annual billing can be arranged with LucasPMS.</p>
-                        <hr>
-                        <ul class="list-unstyled feature-list mb-4">
-                            <?php foreach (($plan['user_limits'] ?? []) as $role => $limit): ?>
-                                <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i><?= (int) $limit ?> <?= esc(ucfirst($role)) ?> account<?= (int) $limit === 1 ? '' : 's' ?></li>
-                            <?php endforeach; ?>
-                            <?php foreach ($plan['features'] as $feature): ?>
-                                <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i><?= esc($feature) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                        <a class="btn <?= !empty($plan['popular']) ? 'btn-primary' : 'btn-outline-primary' ?> mt-auto" href="<?= base_url('register/' . $key) ?>">
-                            Start free trial <i class="bi bi-arrow-right ms-1"></i>
-                        </a>
-                    </div>
-                </section>
+<nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="<?= base_url('plans') ?>"><img class="brand-logo" src="<?= base_url('public/images/jvc-logo.png') ?>" alt="LucasPMS logo">LucasPMS</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="siteNav">
+            <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                <a class="nav-link" href="#features">Features</a><a class="nav-link" href="#product-demo">Product demo</a><a class="nav-link" href="#pricing">Pricing</a><a class="nav-link" href="#faq">FAQ</a>
+                <a class="btn btn-outline-primary ms-lg-2" href="<?= base_url('login') ?>">Sign in</a><a class="btn btn-primary ms-lg-1" href="<?= base_url('register') ?>">Start free trial</a>
             </div>
-        <?php endforeach; ?>
+        </div>
     </div>
+</nav>
 
-    <div class="text-center text-secondary small mt-4">
-        <p class="mb-2">No payment is collected during the trial. Choose GCash or PayPal when billing is arranged for your workspace.</p>
-        <a href="<?= base_url('login') ?>">Already have an account? Sign in</a>
-        <?php if (!empty($supportEmail)): ?>
-            <span class="mx-2">·</span><a href="mailto:<?= esc($supportEmail) ?>">Ask about plans</a>
-        <?php endif; ?>
-    </div>
+<main>
+    <section class="hero">
+        <div class="container hero-inner">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <p class="eyebrow">Construction project management software</p>
+                    <h1 class="fw-bold mb-4">Take Control of Your Construction Projects</h1>
+                    <p class="hero-copy mb-4">One platform for project management, purchasing, inventory and cost monitoring.</p>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a class="btn btn-primary btn-lg px-4" href="<?= base_url('register') ?>">Start Free Trial</a>
+                        <a class="btn btn-outline-primary btn-lg px-4" href="<?= esc($demoUrl, 'attr') ?>"<?= $demoTarget ?>>Book a Free Demo</a>
+                    </div>
+                    <p class="mt-3 mb-0 small text-secondary"><i class="bi bi-check-circle-fill text-success me-1"></i><?= (int) $trialDays ?> days to explore LucasPMS</p>
+                </div>
+                <div class="col-lg-5">
+                    <div class="hero-art" role="img" aria-label="Infographic showing construction projects connected to purchasing, inventory and cost monitoring">
+                        <div class="flow-lines" aria-hidden="true"></div>
+                        <div class="flow-card" aria-hidden="true">
+                            <div class="d-flex justify-content-between align-items-center"><strong>Construction operations</strong><span class="badge rounded-pill text-bg-success">Connected</span></div>
+                            <div class="flow-title mt-1">One workspace from project to cost</div>
+                            <div class="flow-grid">
+                                <div class="flow-item"><i class="bi bi-building"></i><strong>Projects</strong><span>Plan and monitor work</span></div>
+                                <div class="flow-item"><i class="bi bi-cart-check"></i><strong>Purchasing</strong><span>Requests to receiving</span></div>
+                                <div class="flow-item"><i class="bi bi-box-seam"></i><strong>Inventory</strong><span>Track stock movement</span></div>
+                                <div class="flow-item"><i class="bi bi-graph-up-arrow"></i><strong>Project costs</strong><span>See costs and reports</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="problem-section section-pad" aria-labelledby="problems-title">
+        <div class="container">
+            <div class="section-heading"><p class="eyebrow">The day-to-day challenge</p><h2 id="problems-title">Still managing construction operations through spreadsheets?</h2><p>Bring the key workflows together and give your team a clearer view of the work.</p></div>
+            <div class="row g-3">
+                <?php foreach ([['bi-boxes','Disorganized material inventory.'],['bi-currency-dollar','Difficult expense monitoring.'],['bi-file-earmark-text','Manual purchase order processing.'],['bi-eye','Limited visibility into project costs.']] as [$icon, $problem]): ?>
+                    <div class="col-md-6"><div class="problem-card"><i class="bi <?= esc($icon) ?>" aria-hidden="true"></i><p><?= esc($problem) ?></p></div></div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+
+    <section class="feature-section section-pad" id="features" aria-labelledby="features-title">
+        <div class="container">
+            <div class="section-heading"><p class="eyebrow">One connected workspace</p><h2 id="features-title">Everything your construction team needs</h2><p>Coordinate field and office workflows with tools designed around construction operations.</p></div>
+            <div class="row g-3">
+                <?php $features = [
+                    ['bi-building-gear','Project management','Organize project activity and follow progress in one workspace.'],
+                    ['bi-clipboard2-check','Requisition and job order management','Keep requests and job orders connected to project work.'],
+                    ['bi-cart-check','Purchase orders and receiving','Manage purchasing and record received materials.'],
+                    ['bi-box-seam','Stock cards and inventory','Track stock activity and material balances.'],
+                    ['bi-graph-up-arrow','Project cost monitoring','Review costs alongside project information.'],
+                    ['bi-bar-chart-line','Reports and analytics','Use reports and dashboards to review operations.'],
+                ]; foreach ($features as [$icon, $title, $description]): ?>
+                    <div class="col-sm-6 col-lg-4"><article class="feature-card"><i class="bi <?= esc($icon) ?>" aria-hidden="true"></i><h3><?= esc($title) ?></h3><p><?= esc($description) ?></p></article></div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+
+    <section class="demo-section section-pad" id="product-demo" aria-labelledby="demo-title">
+        <div class="container">
+            <div class="section-heading"><p class="eyebrow">A closer look</p><h2 id="demo-title">See LucasPMS in action</h2><p>Explore the workflows for projects, purchasing, inventory and cost monitoring.</p></div>
+            <div class="row g-4 align-items-stretch">
+                <div class="col-lg-7"><div class="media-placeholder"><div><i class="bi bi-images" aria-hidden="true"></i><strong>Product screenshots</strong><span>LucasPMS screenshots will be added here.</span></div></div></div>
+                <div class="col-lg-5"><div class="media-placeholder"><div><i class="bi bi-play-btn" aria-hidden="true"></i><strong>Short product walkthrough</strong><span>A LucasPMS walkthrough video will be added here.</span></div></div></div>
+            </div>
+            <?php if (!empty($supportEmail)): ?><p class="text-center mt-4 mb-0">Want a guided look? <a href="<?= esc($demoUrl, 'attr') ?>">Book a free demo</a>.</p><?php else: ?><p class="text-center mt-4 mb-0 text-secondary">Want a guided look? Start a trial to explore LucasPMS.</p><?php endif; ?>
+        </div>
+    </section>
+
+    <section class="pricing-section section-pad" id="pricing" aria-labelledby="pricing-title">
+        <div class="container">
+            <div class="section-heading"><p class="eyebrow">Straightforward monthly plans</p><h2 id="pricing-title">Choose a plan that fits your business</h2><p>Every new workspace starts with a <?= (int) $trialDays ?>-day trial. No payment is collected during the trial.</p></div>
+            <div class="row g-4 align-items-stretch">
+                <?php foreach ($plans as $key => $plan): ?>
+                    <div class="col-md-4"><section class="card plan-card <?= !empty($plan['popular']) ? 'popular' : '' ?>"><div class="card-body p-4 d-flex flex-column">
+                        <?php if (!empty($plan['popular'])): ?><span class="badge text-bg-primary align-self-start mb-3">Most popular</span><?php endif; ?>
+                        <h3 class="h4 fw-bold"><?= esc($plan['name']) ?></h3><p class="text-secondary"><?= esc($plan['summary']) ?></p>
+                        <div class="plan-price">₱<?= number_format((int) $plan['monthly']) ?><small> / month</small></div>
+                        <p class="small text-secondary mt-2">Monthly billing. Annual billing can be arranged with LucasPMS.</p><hr>
+                        <ul class="list-unstyled mb-4">
+                            <?php foreach (($plan['user_limits'] ?? []) as $role => $limit): ?><li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2" aria-hidden="true"></i><?= (int) $limit ?> <?= esc(ucfirst($role)) ?> account<?= (int) $limit === 1 ? '' : 's' ?></li><?php endforeach; ?>
+                            <?php foreach ($plan['features'] as $feature): ?><li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2" aria-hidden="true"></i><?= esc($feature) ?></li><?php endforeach; ?>
+                        </ul>
+                        <a class="btn <?= !empty($plan['popular']) ? 'btn-primary' : 'btn-outline-primary' ?> mt-auto" href="<?= base_url('register/' . $key) ?>">Start free trial <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+                    </div></section></div>
+                <?php endforeach; ?>
+            </div>
+            <p class="text-center text-secondary small mt-4 mb-0">Choose GCash or PayPal when billing is arranged for your workspace.</p>
+        </div>
+    </section>
+
+    <section class="faq-section section-pad" id="faq" aria-labelledby="faq-title">
+        <div class="container">
+            <div class="section-heading"><p class="eyebrow">Helpful details</p><h2 id="faq-title">Frequently asked questions</h2></div>
+            <div class="accordion mx-auto" id="faqAccordion" style="max-width:850px">
+                <?php $faqs = [
+                    ['How long is the free trial?','Each new workspace starts with a ' . (int) $trialDays . '-day trial. No payment is collected during the trial.'],
+                    ['How much does LucasPMS cost?','Starter is ₱699 per month, Growth is ₱1,599 per month, and Business is ₱2,999 per month. Annual billing can be arranged with LucasPMS.'],
+                    ['How many users are included?','Starter includes 1 admin, 3 editors, and 5 viewers. Growth includes 1 admin, 5 editors, and 8 viewers. Business includes 1 admin, 7 editors, and 15 viewers.'],
+                    ['What happens to my project data?','Your workspace keeps its project and operations data available to your authorized team. For questions about data retention, export, or account closure, contact LucasPMS support before subscribing.'],
+                    ['How do team members access the workspace?','Workspace members sign in with their own accounts. The plans list admin, editor, and viewer account limits; access to workspace features is managed through account roles.'],
+                    ['Can I get help setting up LucasPMS?','Guided onboarding is included with the Business plan. You can also ask LucasPMS about setup assistance for other plans.'],
+                    ['How can I contact support?', !empty($supportEmail) ? 'Use the plan inquiry link below to contact LucasPMS about plans, onboarding, or support.' : 'Demo and support contact details are not configured on this site yet. Start a free trial to explore LucasPMS.'],
+                ]; foreach ($faqs as $index => [$question, $answer]): ?>
+                    <div class="accordion-item mb-2"><h3 class="accordion-header" id="faqHeading<?= $index ?>"><button class="accordion-button <?= $index === 0 ? '' : 'collapsed' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapse<?= $index ?>" aria-expanded="<?= $index === 0 ? 'true' : 'false' ?>" aria-controls="faqCollapse<?= $index ?>"><?= esc($question) ?></button></h3><div id="faqCollapse<?= $index ?>" class="accordion-collapse collapse <?= $index === 0 ? 'show' : '' ?>" aria-labelledby="faqHeading<?= $index ?>" data-bs-parent="#faqAccordion"><div class="accordion-body text-secondary"><?= esc($answer) ?></div></div></div>
+                <?php endforeach; ?>
+            </div>
+            <?php if (!empty($supportEmail)): ?><p class="text-center mt-4"><a href="mailto:<?= esc($supportEmail, 'attr') ?>?subject=<?= rawurlencode('LucasPMS plans and support') ?>">Ask LucasPMS about plans and support</a></p><?php endif; ?>
+        </div>
+    </section>
+
+    <section class="final-cta" aria-labelledby="final-cta-title"><div class="container"><h2 class="fw-bold" id="final-cta-title">Ready to Simplify Your Construction Operations?</h2><p class="lead mt-3 mb-4">Bring projects, purchasing, inventory and cost monitoring into one workspace.</p><a class="btn btn-light btn-lg px-4" href="<?= base_url('register') ?>">Start Your <?= (int) $trialDays ?>-Day Free Trial</a></div></section>
 </main>
+<footer><div class="container d-flex flex-wrap justify-content-between gap-2"><span>© <?= date('Y') ?> LucasPMS</span><a href="<?= base_url('login') ?>">Sign in</a></div></footer>
+<script src="<?= base_url('public/js/bootstrap.bundle.min.js') ?>"></script>
+<script>
+document.querySelectorAll('[data-demo-contact-unavailable="true"]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+        event.preventDefault();
+        document.querySelector('#product-demo').scrollIntoView({ behavior: 'smooth' });
+    });
+});
+</script>
 </body>
 </html>

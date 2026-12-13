@@ -16,8 +16,8 @@ class App extends BaseConfig
      *
      * E.g., http://example.com/
      */
-    // public string $baseURL = 'http://lucaspms.local/';
-    public string $baseURL = 'https://tickageek.store/pms/';
+    public string $baseURL = 'http://lucaspms.local/';
+    // public string $baseURL = 'https://tickageek.store/pms/';
 
     /**
      * Allowed Hostnames in the Site URL other than the hostname in the baseURL.

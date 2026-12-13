@@ -6,6 +6,6 @@ class Pricing extends BaseController
 {
     public function index()
     {
-        return view('pricing');
+        return redirect()->to(base_url('plans'), 301);
     }
 }
