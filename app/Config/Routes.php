@@ -9,6 +9,8 @@ $routes->get('/login', 'Login::index');
 $routes->post('/login/auth', 'Login::auth');
 $routes->get('/login/hash', 'Login::test');
 $routes->get('/logout', 'Login::logout');
+
+
 $routes->get('/plans', 'Registration::plans');
 $routes->get('/register', 'Registration::form');
 $routes->get('/register/(:segment)', 'Registration::form/$1');
@@ -21,6 +23,8 @@ $routes->post('/billing/paypal/confirm', 'SubscriptionPayments::confirmPayPal', 
 $routes->post('/billing/paypal/cancel', 'SubscriptionPayments::cancelPayPal', ['filter' => 'auth']);
 $routes->post('/webhooks/paymongo', 'SubscriptionWebhooks::paymongo');
 $routes->post('/webhooks/paypal', 'SubscriptionWebhooks::paypal');
+
+
 $routes->get('/login/arrtojson', 'Login::arr_to_json');
 $routes->get('/admin/login-logs', 'LoginLogs::index', ['filter' => 'auditadmin']);
 $routes->get('/help', 'Help::index');
@@ -231,6 +235,7 @@ $routes->group('equipments', ['filter' => 'auth'],function ($routes) {
     $routes->get('get-equipments', 'Equipments::getEquipments');
     $routes->get('history/(:num)', 'Equipments::history/$1');
     $routes->post('history/(:num)', 'Equipments::history/$1');
+    $routes->get('fuel/(:num)', 'Equipments::fuel/$1');
 });
 
 $routes->group('equipment-operators', ['filter' => 'auth'],function ($routes) {

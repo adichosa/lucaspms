@@ -127,22 +127,128 @@ class Equipments extends Controller
         $model = new joModel();
 
         
-        $start = $this->request->getPost('start');
-        $end = $this->request->getPost('end');
-        // disp($data['equipment']['jo']);
+        $start = trim((string) $this->request->getGet('start'));
+        $end = trim((string) $this->request->getGet('end'));
+        $search = trim((string) $this->request->getGet('search'));
+        $status = (string) $this->request->getGet('status');
+
+        // Ignore malformed dates from manually edited query strings.
+        $isValidDate = static function (string $value): bool {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) return false;
+            [$year, $month, $day] = array_map('intval', explode('-', $value));
+            return checkdate($month, $day, $year);
+        };
+        if (!$isValidDate($start)) $start = '';
+        if (!$isValidDate($end)) $end = '';
+        if (!in_array($status, ['all', 'active', 'cancelled'], true)) $status = 'all';
 
         // Paginate results, passing search term as filter
-        $data['equipment']['jo'] = $model->history($id,$start,$end,$tenantId)->paginate(10);
+        $data['equipment']['jo'] = $model->history($id, $start ?: null, $end ?: null, $tenantId, $search, $status)->paginate(10);
         $data['equipment']['info'] = $equipment;
 
         $data['pager'] = $model->pager;
         $data['id'] = $id;
+        $data['filters'] = compact('start', 'end', 'search', 'status');
 
         $data['page_name'] = 'Equipment'; 
 
         
         
         return view('equipments/history', $data);
+    }
+
+    public function fuel($id)
+    {
+        $tenantId = $this->currentTenantId();
+        if ($tenantId <= 0) return $this->invalidTenantResponse();
+
+        $equipment = $this->equipmentModel
+            ->where('tenant_id', $tenantId)
+            ->find((int) $id);
+
+        if (!$equipment) {
+            return redirect()->to(base_url('/equipments'))->with('error', 'Equipment not found.');
+        }
+
+        $db = Database::connect();
+        $transactions = $db->table('po_detail pd')
+            ->select([
+                'pd.id AS po_detail_id',
+                'pd.qty AS ordered_qty',
+                'pd.qty_delivered',
+                'pd.price',
+                'pd.amount',
+                'po.id AS po_id',
+                'po.po_no',
+                'po.date AS po_date',
+                'po.cancelled AS po_cancelled',
+                'suppliers.name AS supplier_name',
+                'rs.id AS rs_id',
+                'rs.rs_no',
+                'rs.date_requested',
+                'categories.name AS category_name',
+                'items.name AS item_name',
+                'items.description AS item_description',
+                'rir.id AS rir_id',
+                'rir.date_received',
+                'rir.dr_no',
+                'rir.cancelled AS rir_cancelled',
+                'rpd.qty AS received_qty',
+                'rpd.stockcard_detail_id',
+            ])
+            ->join('po', 'po.id = pd.po_id AND po.tenant_id = pd.tenant_id')
+            ->join('po_rs', 'po_rs.po_id = po.id AND po_rs.tenant_id = pd.tenant_id')
+            ->join('rs', 'rs.id = pd.rs_id AND rs.id = po_rs.rs_id AND rs.tenant_id = pd.tenant_id')
+            ->join('items', 'items.id = pd.item_id AND items.tenant_id = pd.tenant_id')
+            ->join('categories', 'categories.id = items.category_id AND categories.tenant_id = pd.tenant_id')
+            ->join('suppliers', 'suppliers.id = po.supplier_id AND suppliers.tenant_id = pd.tenant_id', 'left')
+            ->join('rir_po_detail rpd', 'rpd.po_detail_id = pd.id AND rpd.tenant_id = pd.tenant_id', 'left')
+            ->join('rir_detail rd', 'rd.id = rpd.rir_detail_id AND rd.tenant_id = pd.tenant_id', 'left')
+            ->join('rir', 'rir.id = rd.rir_id AND rir.tenant_id = pd.tenant_id', 'left')
+            ->where('pd.tenant_id', $tenantId)
+            ->where('rs.tenant_id', $tenantId)
+            ->where('po.tenant_id', $tenantId)
+            ->where('rs.equipment_id', (int) $id)
+            ->where('pd.is_removed', 0)
+            ->where("LOWER(TRIM(categories.name)) = 'fuel'", null, false)
+            ->orderBy('po.date', 'DESC')
+            ->orderBy('po.po_no', 'DESC')
+            ->orderBy('rir.date_received', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $fuelTotals = [
+            'received_qty' => 0.0,
+            'awaiting_qty' => 0.0,
+            'amount' => 0.0,
+        ];
+        $countedPoDetails = [];
+
+        foreach ($transactions as $transaction) {
+            if (empty($transaction['po_cancelled'])) {
+                if (!empty($transaction['rir_id']) && empty($transaction['rir_cancelled'])) {
+                    $fuelTotals['received_qty'] += (float) ($transaction['received_qty'] ?? 0);
+                    $fuelTotals['amount'] += (float) ($transaction['price'] ?? 0)
+                        * (float) ($transaction['received_qty'] ?? 0);
+                }
+
+                $poDetailId = (int) $transaction['po_detail_id'];
+                if (!isset($countedPoDetails[$poDetailId])) {
+                    $countedPoDetails[$poDetailId] = true;
+                    $orderedQty = (float) ($transaction['ordered_qty'] ?? 0);
+                    $deliveredQty = (float) ($transaction['qty_delivered'] ?? 0);
+                    $fuelTotals['awaiting_qty'] += max(0, $orderedQty - $deliveredQty);
+                }
+            }
+        }
+
+        return view('equipments/fuel', [
+            'title' => 'Fuel Transactions',
+            'page_name' => 'Equipment',
+            'equipment' => $equipment,
+            'transactions' => $transactions,
+            'fuelTotals' => $fuelTotals,
+        ]);
     }
 
     public function create()

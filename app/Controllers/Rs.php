@@ -558,6 +558,7 @@ class Rs extends Controller
         $rs_no = $this->getValueByName($data, 'rs_no');
         $project_id = (int) $this->getValueByName($data, 'project');
         $jo_id = (int) $this->getValueByName($data, 'jo_no');
+        $jo = null;
 
         // Validate project ownership
         $project = $this->projectModel
@@ -584,6 +585,26 @@ class Rs extends Controller
                 return $this->response->setJSON([
                     'status' => 'error',
                     'msg'    => 'Invalid Job Order selected.'
+                ]);
+            }
+        }
+
+        // The equipment selector is disabled when an RS is linked to a JO,
+        // so browsers omit truck_no from serializeArray(). Use the JO's equipment.
+        $equipmentId = (int) $this->getValueByName($data, 'truck_no');
+        if ($equipmentId <= 0 && $jo) {
+            $equipmentId = (int) ($jo['equipment_id'] ?? 0);
+        }
+        if ($equipmentId > 0) {
+            $equipment = $this->equipmentModel
+                ->where('id', $equipmentId)
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if (!$equipment) {
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'msg'    => 'Invalid equipment selected.'
                 ]);
             }
         }
@@ -631,7 +652,7 @@ class Rs extends Controller
             'prepared_by'               => (int) $prepared_by,
             'approved_by'               => (int) $approved_by,
             'created_by'                => (int) session()->get('user_id'),
-            'equipment_id'              => (int) $this->getValueByName($data, 'truck_no'),
+            'equipment_id'              => $equipmentId,
             'equipment_operator_id'     => (int) $this->getValueByName($data, 'equipment_operator'),
             'cancelled'                 => $this->getValueByName($data, 'cancelled') ? 1 : 0,
             'date_cancelled'            => $this->getValueByName($data, 'date_cancelled')
@@ -1300,7 +1321,21 @@ class Rs extends Controller
         }
 
         // Validate equipment if selected
-        $equipmentId = (int) $this->getValueByName($data, 'truck_no');
+        $postedEquipmentId = $this->getValueByName($data, 'truck_no');
+        $equipmentId = (int) $postedEquipmentId;
+
+        // Disabled controls are omitted from serializeArray(); preserve the
+        // current RS equipment or derive it from its linked JO when omitted.
+        if ($postedEquipmentId === null) {
+            $equipmentId = (int) ($rs['equipment_id'] ?? 0);
+            if ($equipmentId <= 0 && !empty($rs['jo_id'])) {
+                $linkedJo = $this->joModel
+                    ->where('id', (int) $rs['jo_id'])
+                    ->where('tenant_id', $tenantId)
+                    ->first();
+                $equipmentId = (int) ($linkedJo['equipment_id'] ?? 0);
+            }
+        }
 
         if ($equipmentId > 0) {
 

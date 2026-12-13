@@ -91,7 +91,7 @@ class JoModel extends AuditableModel
             ->paginate(10);
     }
     
-    public function history($id, $start = null, $end = null, $tenantId = 0)
+    public function history($id, $start = null, $end = null, $tenantId = 0, $search = '', $status = 'all')
     {
         if ((int) $tenantId <= 0 || (int) $id <= 0) {
             return $this->where('jo.id', 0);
@@ -111,12 +111,26 @@ class JoModel extends AuditableModel
             ->where('jo.tenant_id', $tenantId)
             ->where('jo.equipment_id', $id);
 
-        if ($start !== null && $end !== null) {
-            $builder->where('jo.date >=', $start)
-                    ->where('jo.date <=', $end);
+        if ($start !== null) {
+            $builder->where('jo.date >=', $start);
+        }
+        if ($end !== null) {
+            $builder->where('jo.date <=', $end);
+        }
+        if ($search !== '') {
+            $builder->groupStart()
+                ->like('jo.jo_no', $search)
+                ->orLike('jo.problems_encountered', $search)
+                ->orLike('jo.details_of_work_done', $search)
+            ->groupEnd();
+        }
+        if ($status === 'active') {
+            $builder->where('jo.cancelled', 0);
+        } elseif ($status === 'cancelled') {
+            $builder->where('jo.cancelled', 1);
         }
 
-        return $builder->orderBy('jo.date', 'DESC');
+        return $builder->orderBy('jo.date', 'DESC')->orderBy('jo.id', 'DESC');
     }
 
 }
