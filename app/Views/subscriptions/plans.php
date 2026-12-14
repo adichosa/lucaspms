@@ -61,6 +61,9 @@ $demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true
         .media-placeholder { height:100%; min-height:270px; display:grid; place-items:center; padding:2rem; border:1px dashed #9db5da; border-radius:1.2rem; color:var(--muted); background:linear-gradient(145deg,#f7faff,#eef4ff); text-align:center; }
         .media-placeholder i { display:block; margin-bottom:.8rem; color:var(--blue); font-size:2rem; }
         .media-placeholder strong { display:block; margin-bottom:.4rem; color:var(--ink); }
+        .demo-screenshot { margin:0; overflow:hidden; border:1px solid var(--line); border-radius:1.2rem; background:#fff; box-shadow:0 12px 35px rgba(24,34,48,.08); }
+        .demo-screenshot img { display:block; width:100%; height:auto; }
+        .demo-screenshot figcaption { padding:.8rem 1rem; color:var(--muted); font-size:.9rem; }
         .pricing-section { background:#f7f9fc; }
         .plan-card { height:100%; border:1px solid var(--line); border-radius:1rem; box-shadow:0 12px 35px rgba(24,34,48,.055); }
         .plan-card.popular { border:2px solid var(--blue); transform:translateY(-7px); }
@@ -158,7 +161,7 @@ $demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true
         <div class="container">
             <div class="section-heading"><p class="eyebrow">A closer look</p><h2 id="demo-title">See LucasPMS in action</h2><p>Explore the workflows for projects, purchasing, inventory and cost monitoring.</p></div>
             <div class="row g-4 align-items-stretch">
-                <div class="col-lg-7"><div class="media-placeholder"><div><i class="bi bi-images" aria-hidden="true"></i><strong>Product screenshots</strong><span>LucasPMS screenshots will be added here.</span></div></div></div>
+                <div class="col-lg-7"><figure class="demo-screenshot"><img src="<?= base_url('public/images/lucaspms-dashboard.png') ?>" alt="LucasPMS construction dashboard showing project counts and project cost analytics" loading="lazy"><figcaption>LucasPMS project dashboard and cost analytics</figcaption></figure></div>
                 <div class="col-lg-5"><div class="media-placeholder"><div><i class="bi bi-play-btn" aria-hidden="true"></i><strong>Short product walkthrough</strong><span>A LucasPMS walkthrough video will be added here.</span></div></div></div>
             </div>
             <?php if (!empty($supportEmail)): ?><p class="text-center mt-4 mb-0">Want a guided look? <a href="<?= esc($demoUrl, 'attr') ?>">Book a free demo</a>.</p><?php else: ?><p class="text-center mt-4 mb-0 text-secondary">Want a guided look? Start a trial to explore LucasPMS.</p><?php endif; ?>
