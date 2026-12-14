@@ -12,6 +12,7 @@ $routes->get('/logout', 'Login::logout');
 
 
 $routes->get('/plans', 'Registration::plans');
+$routes->post('/demo-request', 'Registration::demoRequest');
 $routes->get('/register', 'Registration::form');
 $routes->get('/register/(:segment)', 'Registration::form/$1');
 $routes->post('/register', 'Registration::store');

@@ -2,8 +2,9 @@
 $demoEmail = 'lucaspmsllc@gmail.com';
 $supportEmail = trim((string) ($supportEmail ?? '')) ?: $demoEmail;
 $canonicalUrl = current_url();
-$demoUrl = 'mailto:' . $demoEmail . '?subject=' . rawurlencode('Book a LucasPMS demo');
-$demoTarget = '';
+$demoRequestErrors = session()->getFlashdata('demo_request_errors') ?? [];
+$demoRequestSuccess = session()->getFlashdata('demo_request_success');
+$demoMinDate = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
 $softwareOffers = array_map(static fn (array $plan): array => [
     '@type' => 'Offer',
     'name' => $plan['name'] . ' monthly plan',
@@ -54,6 +55,12 @@ $softwareStructuredData = [
         .hero-copy { max-width:610px; color:var(--muted); font-size:1.2rem; }
         .btn-primary { background:var(--blue); border-color:var(--blue); }
         .btn-primary:hover { background:#1049b3; border-color:#1049b3; }
+        .demo-request-modal .modal-content { border:1px solid var(--line); border-radius:1rem; box-shadow:0 20px 60px rgba(24,34,48,.2); }
+        .demo-request-modal .modal-header { border-bottom-color:var(--line); }
+        .demo-request-modal .modal-title { color:var(--ink); letter-spacing:-.03em; }
+        .demo-request-modal .form-label { color:var(--ink); font-weight:600; }
+        .demo-request-modal .form-control:focus { border-color:var(--blue); box-shadow:0 0 0 .2rem rgba(20,89,217,.15); }
+        .demo-request-trap { position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }
         .hero-art { min-height:370px; position:relative; display:grid; place-items:center; }
         .flow-card { z-index:1; width:min(100%,470px); padding:1.5rem; border:1px solid #dce5f2; border-radius:1.35rem; background:#fff; box-shadow:0 25px 70px rgba(25,55,105,.15); transform:rotate(-2deg); }
         .flow-title { font-size:.85rem; color:var(--muted); }
@@ -125,8 +132,8 @@ $softwareStructuredData = [
                     <h1 class="fw-bold mb-4">Construction Project Management Software Built for Filipino Contractors</h1>
                     <p class="hero-copy mb-4">One platform for project management, purchasing, inventory and cost monitoring.</p>
                     <div class="d-flex flex-wrap gap-3">
-                        <a class="btn btn-primary btn-lg px-4" href="<?= base_url('register') ?>">Start Free Trial</a>
-                        <a class="btn btn-outline-primary btn-lg px-4" href="<?= esc($demoUrl, 'attr') ?>"<?= $demoTarget ?>>Book a Free Demo</a>
+                        <button class="btn btn-primary btn-lg px-4" type="button" data-bs-toggle="modal" data-bs-target="#demoRequestModal"><i class="bi bi-calendar2-check me-2" aria-hidden="true"></i>Book a Free Demo</button>
+                        <a class="btn btn-outline-primary btn-lg px-4" href="<?= base_url('register') ?>">Start Free Trial</a>
                     </div>
                     <p class="mt-3 mb-0 small text-secondary"><i class="bi bi-check-circle-fill text-success me-1"></i><?= (int) $trialDays ?> days to explore LucasPMS</p>
                 </div>
@@ -181,6 +188,7 @@ $softwareStructuredData = [
     <section class="demo-section section-pad" id="product-demo" aria-labelledby="demo-title">
         <div class="container">
             <div class="section-heading"><p class="eyebrow">A closer look</p><h2 id="demo-title">See LucasPMS in action</h2><p>Explore the workflows for projects, purchasing, inventory and cost monitoring.</p></div>
+            <?php if ($demoRequestSuccess): ?><div class="alert alert-success" role="status"><?= esc($demoRequestSuccess) ?></div><?php endif; ?>
             <div class="row g-4 align-items-stretch">
                 <div class="col-lg-7"><figure class="demo-screenshot"><img src="<?= base_url('public/images/lucaspms-dashboard-public.png') ?>" alt="LucasPMS construction dashboard showing project counts and project cost analytics" loading="lazy"><figcaption>LucasPMS project dashboard and cost analytics</figcaption></figure></div>
                 <div class="col-lg-5">
@@ -210,7 +218,7 @@ $softwareStructuredData = [
                     <figure class="demo-screenshot"><img src="<?= base_url('public/images/cost-monitoring-public.png') ?>" alt="LucasPMS construction Cost Monitoring" loading="lazy"><figcaption>Cost Monitoring</figcaption></figure>
                 </div>
             </div>
-            <?php if (!empty($supportEmail)): ?><p class="text-center mt-4 mb-0">Want a guided look? <a href="<?= esc($demoUrl, 'attr') ?>">Book a free demo</a>.</p><?php else: ?><p class="text-center mt-4 mb-0 text-secondary">Want a guided look? Start a trial to explore LucasPMS.</p><?php endif; ?>
+            <p class="text-center mt-4 mb-0">Want a guided look? <button class="btn btn-link p-0 align-baseline" type="button" data-bs-toggle="modal" data-bs-target="#demoRequestModal">Request a free demo</button>.</p>
         </div>
     </section>
 
@@ -276,7 +284,41 @@ $softwareStructuredData = [
 
     <section class="final-cta" aria-labelledby="final-cta-title"><div class="container"><h2 class="fw-bold" id="final-cta-title">Ready to Simplify Your Construction Operations?</h2><p class="lead mt-3 mb-4">Bring projects, purchasing, inventory and cost monitoring into one workspace.</p><a class="btn btn-light btn-lg px-4" href="<?= base_url('register') ?>">Start Your <?= (int) $trialDays ?>-Day Free Trial</a></div></section>
 </main>
+
+<div class="modal fade demo-request-modal" id="demoRequestModal" tabindex="-1" aria-labelledby="demoRequestTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header px-4 pt-4">
+                <div><p class="eyebrow mb-1">See LucasPMS in action</p><h2 class="modal-title fs-4 fw-bold" id="demoRequestTitle">Request a free demo</h2></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="<?= base_url('demo-request') ?>" method="post">
+                <?= csrf_field() ?>
+                <div class="modal-body px-4">
+                    <p class="text-secondary mb-4">Share your details and preferred schedule. Our team will contact you to confirm a time.</p>
+                    <?php if (!empty($demoRequestErrors)): ?>
+                        <div class="alert alert-danger" role="alert"><p class="fw-semibold mb-1">Please review your request:</p><ul class="mb-0"><?php foreach ($demoRequestErrors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div>
+                    <?php endif; ?>
+                    <div class="demo-request-trap" aria-hidden="true"><label for="demo_website">Leave this empty</label><input id="demo_website" name="website" tabindex="-1" autocomplete="off"></div>
+                    <div class="mb-3"><label for="demo_company_name" class="form-label">Company name</label><input id="demo_company_name" name="company_name" class="form-control form-control-lg" maxlength="150" required autocomplete="organization" value="<?= esc(old('company_name', '')) ?>"></div>
+                    <div class="mb-3"><label for="demo_contact_person" class="form-label">Contact person</label><input id="demo_contact_person" name="contact_person" class="form-control" maxlength="150" required autocomplete="name" value="<?= esc(old('contact_person', '')) ?>"></div>
+                    <div class="mb-3"><label for="demo_email" class="form-label">Email address</label><input id="demo_email" name="email" type="email" class="form-control" maxlength="100" required autocomplete="email" value="<?= esc(old('email', '')) ?>"></div>
+                    <fieldset>
+                        <legend class="form-label mb-2">Preferred demo schedule</legend>
+                        <div class="row g-3">
+                            <div class="col-sm-7"><label for="demo_preferred_date" class="form-label small">Date</label><input id="demo_preferred_date" name="preferred_date" type="date" class="form-control" min="<?= esc($demoMinDate, 'attr') ?>" required value="<?= esc(old('preferred_date', '')) ?>"></div>
+                            <div class="col-sm-5"><label for="demo_preferred_time" class="form-label small">Time</label><input id="demo_preferred_time" name="preferred_time" type="time" class="form-control" required value="<?= esc(old('preferred_time', '')) ?>"></div>
+                        </div>
+                        <div class="form-text">Use Philippine time (UTC+8). We’ll confirm the schedule by email.</div>
+                    </fieldset>
+                </div>
+                <div class="modal-footer px-4 pb-4 border-0"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary px-4"><i class="bi bi-send me-1" aria-hidden="true"></i>Send request</button></div>
+            </form>
+        </div>
+    </div>
+</div>
 <footer><div class="container d-flex flex-wrap justify-content-between gap-2"><span>© <?= date('Y') ?> LucasPMS</span><a href="<?= base_url('login') ?>">Sign in</a></div></footer>
 <script src="<?= base_url('public/js/bootstrap.bundle.min.js') ?>"></script>
+<?php if (!empty($demoRequestErrors)): ?><script>document.addEventListener('DOMContentLoaded',function(){bootstrap.Modal.getOrCreateInstance(document.getElementById('demoRequestModal')).show();});</script><?php endif; ?>
 </body>
 </html>
