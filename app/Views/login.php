@@ -85,7 +85,7 @@
 
 
       </style>
-      <link rel="icon" type="image/x-icon" href="/public/images/favicon.ico">
+      <link rel="icon" type="image/x-icon" href="<?= base_url('public/images/favicon.ico') ?>?v=2">
 </head>
   <!--end::Head-->
   <!--begin::Body-->
