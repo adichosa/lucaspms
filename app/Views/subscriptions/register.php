@@ -103,7 +103,7 @@
             <div class="plan-summary p-4">
                 <div class="d-flex justify-content-between align-items-start gap-3">
                     <div><span class="badge text-bg-primary-subtle text-primary-emphasis mb-2">Selected plan</span><h2 class="h4 fw-bold mb-1"><?= esc($plan['name']) ?></h2></div>
-                    <a href="<?= base_url('plans') ?>" class="small">Change</a>
+                    <a href="<?= base_url('plans') ?>#pricing" class="small">Change</a>
                 </div>
                 <div class="h3 fw-bold mt-3 mb-1">₱<?= number_format((int) $plan['monthly']) ?><span class="fs-6 fw-normal text-secondary"> / month</span></div>
                 <p class="small text-secondary mb-3">No charge during your <?= (int) config('SubscriptionPlans')->trialDays ?>-day trial.</p>
