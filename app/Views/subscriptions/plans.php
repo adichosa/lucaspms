@@ -182,12 +182,33 @@ $softwareStructuredData = [
             <div class="section-heading"><p class="eyebrow">A closer look</p><h2 id="demo-title">See LucasPMS in action</h2><p>Explore the workflows for projects, purchasing, inventory and cost monitoring.</p></div>
             <div class="row g-4 align-items-stretch">
                 <div class="col-lg-7"><figure class="demo-screenshot"><img src="<?= base_url('public/images/lucaspms-dashboard-public.png') ?>" alt="LucasPMS construction dashboard showing project counts and project cost analytics" loading="lazy"><figcaption>LucasPMS project dashboard and cost analytics</figcaption></figure></div>
-                <div class="col-lg-5"><div class="media-placeholder"><div><i class="bi bi-play-btn" aria-hidden="true"></i><strong>Short product walkthrough</strong><span>A LucasPMS walkthrough video will be added here.</span></div></div></div>
+                <div class="col-lg-5">
+                    <figure class="demo-screenshot">
+                        
+                        <video
+                            class="img-fluid rounded shadow"
+                            controls
+                            preload="metadata"
+                            playsinline
+                            poster="<?= base_url('public/images/lucaspms-preview.jpg') ?>"
+                        >
+                            <source src="<?= base_url('public/images/demo.mp4') ?>" type="video/mp4">
+                            Your browser does not support HTML5 video.
+                        </video>
+                        
+                </figure>
+                </div>
             </div>
             <div class="row g-3 mt-1" aria-label="Additional product screenshots">
-                <div class="col-md-4"><div class="media-placeholder"><div><i class="bi bi-box-seam" aria-hidden="true"></i><strong>Stock cards</strong><span>Stock card screenshot will be added here.</span></div></div></div>
-                <div class="col-md-4"><div class="media-placeholder"><div><i class="bi bi-cart-check" aria-hidden="true"></i><strong>Purchase orders</strong><span>Purchase order screenshot will be added here.</span></div></div></div>
-                <div class="col-md-4"><div class="media-placeholder"><div><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><strong>Cost monitoring</strong><span>Cost monitoring screenshot will be added here.</span></div></div></div>
+                <div class="col-md-4">
+                    <figure class="demo-screenshot"><img src="<?= base_url('public/images/stock-card-public.png') ?>" alt="LucasPMS construction Stock card" loading="lazy"><figcaption>Stock card</figcaption></figure>
+                </div>
+                <div class="col-md-4">
+                    <figure class="demo-screenshot"><img src="<?= base_url('public/images/purchase-order-public.png') ?>" alt="LucasPMS construction Purchase Order" loading="lazy"><figcaption>Purchase Order</figcaption></figure>
+                </div>
+                <div class="col-md-4">
+                    <figure class="demo-screenshot"><img src="<?= base_url('public/images/cost-monitoring-public.png') ?>" alt="LucasPMS construction Cost Monitoring" loading="lazy"><figcaption>Cost Monitoring</figcaption></figure>
+                </div>
             </div>
             <?php if (!empty($supportEmail)): ?><p class="text-center mt-4 mb-0">Want a guided look? <a href="<?= esc($demoUrl, 'attr') ?>">Book a free demo</a>.</p><?php else: ?><p class="text-center mt-4 mb-0 text-secondary">Want a guided look? Start a trial to explore LucasPMS.</p><?php endif; ?>
         </div>

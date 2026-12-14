@@ -26,6 +26,9 @@
 # PHPUnit
 /.phpunit.cache/
 
+# Local backups
+.backups/
+
 # Node dependencies
 /node_modules/
 
