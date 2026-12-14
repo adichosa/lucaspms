@@ -1,7 +1,26 @@
 <?php
+$demoEmail = 'lucaspmsllc@gmail.com';
+$supportEmail = trim((string) ($supportEmail ?? '')) ?: $demoEmail;
 $canonicalUrl = current_url();
-$demoUrl = !empty($supportEmail) ? 'mailto:' . $supportEmail . '?subject=' . rawurlencode('Book a LucasPMS demo') : '#product-demo';
-$demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true"';
+$demoUrl = 'mailto:' . $demoEmail . '?subject=' . rawurlencode('Book a LucasPMS demo');
+$demoTarget = '';
+$softwareOffers = array_map(static fn (array $plan): array => [
+    '@type' => 'Offer',
+    'name' => $plan['name'] . ' monthly plan',
+    'price' => (int) $plan['monthly'],
+    'priceCurrency' => 'PHP',
+    'description' => 'Billed monthly.',
+], $plans);
+$softwareStructuredData = [
+    '@context' => 'https://schema.org',
+    '@type' => 'SoftwareApplication',
+    'name' => 'LucasPMS',
+    'applicationCategory' => 'BusinessApplication',
+    'operatingSystem' => 'Web browser',
+    'description' => 'Cloud-based construction project management software for projects, purchasing, inventory, and cost monitoring. Includes a ' . (int) $trialDays . '-day free trial.',
+    'url' => $canonicalUrl,
+    'offers' => $softwareOffers,
+];
 ?>
 <!doctype html>
 <html lang="en">
@@ -12,12 +31,13 @@ $demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true
     <meta name="description" content="Manage construction projects, material inventory, purchase orders, and project costs in one cloud-based system. Start your 14-day LucasPMS free trial.">
     <link rel="canonical" href="<?= esc($canonicalUrl, 'attr') ?>">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Construction Project Management Software Plans | LucasPMS">
-    <meta property="og:description" content="One platform for construction project management, purchasing, inventory, and cost monitoring. Explore LucasPMS plans.">
+    <meta property="og:title" content="Construction Management Software Philippines | LucasPMS">
+    <meta property="og:description" content="Manage construction projects, material inventory, purchase orders, and project costs in one cloud-based system. Start your 14-day LucasPMS free trial.">
     <meta property="og:url" content="<?= esc($canonicalUrl, 'attr') ?>">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Construction Project Management Software Plans | LucasPMS">
-    <meta name="twitter:description" content="Manage construction projects, purchasing, inventory, and costs in one workspace.">
+    <meta name="twitter:title" content="Construction Management Software Philippines | LucasPMS">
+    <meta name="twitter:description" content="Manage construction projects, material inventory, purchase orders, and project costs in one cloud-based system. Start your 14-day LucasPMS free trial.">
+    <script type="application/ld+json"><?= json_encode($softwareStructuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
     <link rel="stylesheet" href="<?= base_url('public/css/bootstrap@5.3.2/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <style>
@@ -101,7 +121,7 @@ $demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true
             <div class="row align-items-center g-4">
                 <div class="col-lg-7">
                     <p class="eyebrow">Construction project management software</p>
-                    <h1 class="fw-bold mb-4">Take Control of Your Construction Projects</h1>
+                    <h1 class="fw-bold mb-4">Construction Project Management Software Built for Filipino Contractors</h1>
                     <p class="hero-copy mb-4">One platform for project management, purchasing, inventory and cost monitoring.</p>
                     <div class="d-flex flex-wrap gap-3">
                         <a class="btn btn-primary btn-lg px-4" href="<?= base_url('register') ?>">Start Free Trial</a>
@@ -161,8 +181,13 @@ $demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true
         <div class="container">
             <div class="section-heading"><p class="eyebrow">A closer look</p><h2 id="demo-title">See LucasPMS in action</h2><p>Explore the workflows for projects, purchasing, inventory and cost monitoring.</p></div>
             <div class="row g-4 align-items-stretch">
-                <div class="col-lg-7"><figure class="demo-screenshot"><img src="<?= base_url('public/images/lucaspms-dashboard.png') ?>" alt="LucasPMS construction dashboard showing project counts and project cost analytics" loading="lazy"><figcaption>LucasPMS project dashboard and cost analytics</figcaption></figure></div>
+                <div class="col-lg-7"><figure class="demo-screenshot"><img src="<?= base_url('public/images/lucaspms-dashboard-public.png') ?>" alt="LucasPMS construction dashboard showing project counts and project cost analytics" loading="lazy"><figcaption>LucasPMS project dashboard and cost analytics</figcaption></figure></div>
                 <div class="col-lg-5"><div class="media-placeholder"><div><i class="bi bi-play-btn" aria-hidden="true"></i><strong>Short product walkthrough</strong><span>A LucasPMS walkthrough video will be added here.</span></div></div></div>
+            </div>
+            <div class="row g-3 mt-1" aria-label="Additional product screenshots">
+                <div class="col-md-4"><div class="media-placeholder"><div><i class="bi bi-box-seam" aria-hidden="true"></i><strong>Stock cards</strong><span>Stock card screenshot will be added here.</span></div></div></div>
+                <div class="col-md-4"><div class="media-placeholder"><div><i class="bi bi-cart-check" aria-hidden="true"></i><strong>Purchase orders</strong><span>Purchase order screenshot will be added here.</span></div></div></div>
+                <div class="col-md-4"><div class="media-placeholder"><div><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><strong>Cost monitoring</strong><span>Cost monitoring screenshot will be added here.</span></div></div></div>
             </div>
             <?php if (!empty($supportEmail)): ?><p class="text-center mt-4 mb-0">Want a guided look? <a href="<?= esc($demoUrl, 'attr') ?>">Book a free demo</a>.</p><?php else: ?><p class="text-center mt-4 mb-0 text-secondary">Want a guided look? Start a trial to explore LucasPMS.</p><?php endif; ?>
         </div>
@@ -194,14 +219,32 @@ $demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true
         <div class="container">
             <div class="section-heading"><p class="eyebrow">Helpful details</p><h2 id="faq-title">Frequently asked questions</h2></div>
             <div class="accordion mx-auto" id="faqAccordion" style="max-width:850px">
-                <?php $faqs = [
-                    ['How long is the free trial?','Each new workspace starts with a ' . (int) $trialDays . '-day trial. No payment is collected during the trial.'],
-                    ['How much does LucasPMS cost?','Starter is ₱699 per month, Growth is ₱1,599 per month, and Business is ₱2,999 per month. Annual billing can be arranged with LucasPMS.'],
-                    ['How many users are included?','Starter includes 1 admin, 3 editors, and 5 viewers. Growth includes 1 admin, 5 editors, and 8 viewers. Business includes 1 admin, 7 editors, and 15 viewers.'],
-                    ['What happens to my project data?','Your workspace keeps its project and operations data available to your authorized team. For questions about data retention, export, or account closure, contact LucasPMS support before subscribing.'],
-                    ['How do team members access the workspace?','Workspace members sign in with their own accounts. The plans list admin, editor, and viewer account limits; access to workspace features is managed through account roles.'],
-                    ['Can I get help setting up LucasPMS?','Guided onboarding is included with the Business plan. You can also ask LucasPMS about setup assistance for other plans.'],
-                    ['How can I contact support?', !empty($supportEmail) ? 'Use the plan inquiry link below to contact LucasPMS about plans, onboarding, or support.' : 'Demo and support contact details are not configured on this site yet. Start a free trial to explore LucasPMS.'],
+                <?php
+                $priceSummary = implode('; ', array_map(
+                    static fn (array $plan): string => $plan['name'] . ': ₱' . number_format((int) $plan['monthly']) . ' per month',
+                    array_values($plans)
+                ));
+                $userLimitSummary = implode('; ', array_map(
+                    static function (array $plan): string {
+                        $limits = [];
+                        foreach (($plan['user_limits'] ?? []) as $role => $limit) {
+                            $limits[] = (int) $limit . ' ' . $role . ((int) $limit === 1 ? '' : 's');
+                        }
+                        return $plan['name'] . ': ' . implode(', ', $limits);
+                    },
+                    array_values($plans)
+                ));
+                $faqs = [
+                    ['Is LucasPMS accessible online?', 'Yes. LucasPMS is a cloud-based system that your team can access online through a web browser.'],
+                    ['Can multiple employees access the system?', 'Yes. Employees sign in with their own accounts. User allowances depend on the selected plan: ' . $userLimitSummary . '.'],
+                    ['What happens after the ' . (int) $trialDays . '-day trial?', 'No payment is collected automatically during the trial. After it ends, a 7-day grace period is available to arrange payment. Workspace access is restricted after the grace period until a subscription payment is confirmed.'],
+                    ['How much does LucasPMS cost?', $priceSummary . '. Annual billing can be arranged with LucasPMS.'],
+                    ['Can I upgrade my subscription?', 'Yes. Choose an available plan from the Billing screen. The plan and access update after payment is confirmed. If your workspace has an active PayPal renewal, cancel that renewal before starting another subscription.'],
+                    ['How are payments handled?', 'No payment is collected during the free trial. Afterward, GCash is a one-time monthly payment that must be paid again each month, while PayPal supports automatic monthly renewal. Payment options are available when the payment provider is configured.'],
+                    ['What happens to my project data?', 'Workspace data is associated with your company workspace. Contact LucasPMS before subscribing if you need details about data retention, export, or account closure.'],
+                    ['Can I control what each employee can access?', 'Workspace members use separate accounts with role-based access. The plan cards show the admin, editor, and viewer account limits for each plan.'],
+                    ['Is onboarding available?', 'Guided onboarding is included with the Business plan. Contact LucasPMS to ask about setup assistance on other plans.'],
+                    ['Is customer support available?', 'The Business plan includes priority support. Contact LucasPMS at ' . $supportEmail . ' with questions about plans, onboarding, or support.'],
                 ]; foreach ($faqs as $index => [$question, $answer]): ?>
                     <div class="accordion-item mb-2"><h3 class="accordion-header" id="faqHeading<?= $index ?>"><button class="accordion-button <?= $index === 0 ? '' : 'collapsed' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapse<?= $index ?>" aria-expanded="<?= $index === 0 ? 'true' : 'false' ?>" aria-controls="faqCollapse<?= $index ?>"><?= esc($question) ?></button></h3><div id="faqCollapse<?= $index ?>" class="accordion-collapse collapse <?= $index === 0 ? 'show' : '' ?>" aria-labelledby="faqHeading<?= $index ?>" data-bs-parent="#faqAccordion"><div class="accordion-body text-secondary"><?= esc($answer) ?></div></div></div>
                 <?php endforeach; ?>
@@ -214,13 +257,5 @@ $demoTarget = !empty($supportEmail) ? '' : ' data-demo-contact-unavailable="true
 </main>
 <footer><div class="container d-flex flex-wrap justify-content-between gap-2"><span>© <?= date('Y') ?> LucasPMS</span><a href="<?= base_url('login') ?>">Sign in</a></div></footer>
 <script src="<?= base_url('public/js/bootstrap.bundle.min.js') ?>"></script>
-<script>
-document.querySelectorAll('[data-demo-contact-unavailable="true"]').forEach(function (link) {
-    link.addEventListener('click', function (event) {
-        event.preventDefault();
-        document.querySelector('#product-demo').scrollIntoView({ behavior: 'smooth' });
-    });
-});
-</script>
 </body>
 </html>
