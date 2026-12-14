@@ -26,7 +26,7 @@
         .signup-title { letter-spacing:-.04em; }
         .trap-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
     </style>
-    <link rel="icon" type="image/png" href="/public/images/favicon.png">
+    <link rel="icon" type="image/x-icon" href="/public/images/favicon.ico">
 </head>
 <body>
 <header class="signup-header">

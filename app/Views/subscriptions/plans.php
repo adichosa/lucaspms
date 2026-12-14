@@ -110,7 +110,7 @@ $softwareStructuredData = [
         @media(max-width:767.98px) { .hero-inner { padding-top:4rem; padding-bottom:3.5rem; } .hero-art { min-height:320px; } .section-pad { padding:4rem 0; } .plan-card.popular { transform:none; } }
         @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
     </style>
-    <link rel="icon" type="image/png" href="/public/images/favicon.png">
+    <link rel="icon" type="image/x-icon" href="/public/images/favicon.ico">
 </head>
 <body>
 <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">

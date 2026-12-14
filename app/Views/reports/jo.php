@@ -97,7 +97,7 @@ td.border-bottom{
 }
 
 </style>
-    <link rel="icon" type="image/png" href="/public/images/favicon.png">
+    <link rel="icon" type="image/x-icon" href="/public/images/favicon.ico">
 </head>
 
 <body>
