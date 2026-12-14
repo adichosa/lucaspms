@@ -47,7 +47,7 @@ $softwareStructuredData = [
         .site-nav { background:#fff; border-bottom:1px solid var(--line); }
         .brand-logo { width:3.5rem; height:3.5rem; object-fit:contain; }
         .nav-link { color:var(--ink); font-weight:600; }
-        .hero { overflow:hidden; background:radial-gradient(ellipse at 80% 45%,#dceaff 0,transparent 37%),linear-gradient(135deg,#f7faff,#edf4ff); }
+        .hero { overflow:hidden; background-image:linear-gradient(90deg,rgba(247,250,255,.97) 0%,rgba(237,244,255,.91) 48%,rgba(237,244,255,.76) 100%),url('<?= base_url('public/images/lucaspms-dashboard.png') ?>'); background-position:center,right center; background-size:cover,140% auto; background-repeat:no-repeat; }
         .hero-inner { padding-top:5.5rem; padding-bottom:5.5rem; }
         .eyebrow { color:var(--blue); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
         .hero h1 { max-width:720px; font-size:clamp(2.7rem,5vw,4.7rem); line-height:1.04; letter-spacing:-.055em; }
