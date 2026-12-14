@@ -83,6 +83,7 @@ $softwareStructuredData = [
         .media-placeholder strong { display:block; margin-bottom:.4rem; color:var(--ink); }
         .demo-screenshot { margin:0; overflow:hidden; border:1px solid var(--line); border-radius:1.2rem; background:#fff; box-shadow:0 12px 35px rgba(24,34,48,.08); }
         .demo-screenshot img { display:block; width:100%; height:auto; }
+        .demo-screenshot video { display:block; width:100%; height:auto; }
         .demo-screenshot figcaption { padding:.8rem 1rem; color:var(--muted); font-size:.9rem; }
         .pricing-section { background:#f7f9fc; }
         .plan-card { height:100%; border:1px solid var(--line); border-radius:1rem; box-shadow:0 12px 35px rgba(24,34,48,.055); }
@@ -186,7 +187,6 @@ $softwareStructuredData = [
                     <figure class="demo-screenshot">
                         
                         <video
-                            class="img-fluid rounded shadow"
                             controls
                             preload="metadata"
                             playsinline

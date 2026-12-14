@@ -4,29 +4,45 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Create your workspace | LucasPMS</title>
-    <link rel="stylesheet" href="<?= base_url('public/css/adminlte.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('public/css/bootstrap@5.3.2/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <?php if (ENVIRONMENT !== 'development'): ?><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><?php endif; ?>
     <style>
-        body { background: #f4f7fb; color: #182230; }
-        .signup-shell { max-width: 1060px; }
-        .signup-card { border: 0; border-radius: 1rem; box-shadow: 0 16px 45px rgba(24,34,48,.08); }
-        .plan-summary { background: #f2f6ff; border-radius: .8rem; }
+        :root { --ink:#172b4d; --muted:#61718a; --blue:#1459d9; --blue-dark:#0d347a; --pale:#f2f6ff; --line:#e1e8f2; }
+        body { min-height:100vh; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:radial-gradient(ellipse at 85% 8%,#dceaff 0,transparent 35%),linear-gradient(135deg,#f7faff,#edf4ff); }
+        .signup-shell { max-width:1140px; }
+        .signup-header { min-height:4rem; border-bottom:1px solid var(--line); background:rgba(255,255,255,.94); }
+        .brand-logo { width:3.5rem; height:3.5rem; object-fit:contain; }
+        .signup-brand { color:var(--ink); }
+        .signup-kicker { color:var(--blue); font-size:.78rem; letter-spacing:.12em; }
+        .signup-card,.plan-summary { height:100%; border:1px solid var(--line); border-radius:1rem; background:#fff; box-shadow:0 12px 35px rgba(24,34,48,.055); }
+        .plan-summary { height:auto; }
+        .signup-card .form-label { color:var(--ink); font-weight:600; }
+        .signup-card .form-control { border-color:#cbd7e7; }
+        .signup-card .form-control:focus { border-color:var(--blue); box-shadow:0 0 0 .2rem rgba(20,89,217,.15); }
+        .btn-primary { background:var(--blue); border-color:var(--blue); }
+        .btn-primary:hover { background:#1049b3; border-color:#1049b3; }
+        .text-primary { color:var(--blue)!important; }
+        .signup-title { letter-spacing:-.04em; }
         .trap-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
     </style>
 </head>
 <body>
-<main class="container signup-shell py-4 py-md-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <a href="<?= base_url('plans') ?>" class="text-decoration-none fw-bold text-primary">LucasPMS</a>
-        <a href="<?= base_url('login') ?>" class="text-decoration-none">Sign in</a>
+<header class="signup-header">
+    <div class="container signup-shell d-flex justify-content-between align-items-center">
+        <a href="<?= base_url('plans') ?>" class="navbar-brand signup-brand d-flex align-items-center gap-2 fw-bold text-decoration-none"><img class="brand-logo" src="<?= base_url('public/images/jvc-logo.png') ?>" alt="LucasPMS logo">LucasPMS</a>
+        <a href="<?= base_url('login') ?>" class="text-decoration-none fw-semibold">Sign in</a>
     </div>
+</header>
+
+<main class="container signup-shell py-4 py-md-5">
 
     <div class="row g-4 align-items-start">
         <div class="col-lg-7">
             <div class="card signup-card">
                 <div class="card-body p-4 p-md-5">
-                    <h1 class="h2 fw-bold mb-2">Create your workspace</h1>
+                    <p class="signup-kicker text-uppercase fw-bold mb-2">Start your free trial</p>
+                    <h1 class="h2 fw-bold signup-title mb-2">Create your workspace</h1>
                     <p class="text-secondary mb-4">Set up your company and owner account. Your <?= (int) config('SubscriptionPlans')->trialDays ?>-day trial starts after registration.</p>
 
                     <?php if (session()->getFlashdata('error')): ?>
