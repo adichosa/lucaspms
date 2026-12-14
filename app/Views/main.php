@@ -87,8 +87,6 @@
 
 
     <link rel="stylesheet" href="<?=base_url('public/css/styles.css')?>" />
-
-    <link rel="icon" href="<?=base_url('public/favicon.ico')?>" type="image/x-icon">
     <!-- apexcharts -->
     <link
       rel="stylesheet"
@@ -112,7 +110,8 @@
 
     
     </style>
-  </head>
+      <link rel="icon" type="image/png" href="/public/images/favicon.png">
+</head>
   <!--end::Head-->
   <!--begin::Body-->
   <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">

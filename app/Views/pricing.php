@@ -56,6 +56,7 @@
             padding:50px;
         }
     </style>
+    <link rel="icon" type="image/png" href="/public/images/favicon.png">
 </head>
 <body>
 

@@ -85,7 +85,8 @@
 
 
       </style>
-  </head>
+      <link rel="icon" type="image/png" href="/public/images/favicon.png">
+</head>
   <!--end::Head-->
   <!--begin::Body-->
   <body class="login-page bg-body-secondary login-bg">
