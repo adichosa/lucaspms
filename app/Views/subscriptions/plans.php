@@ -190,7 +190,7 @@ $softwareStructuredData = [
                             controls
                             preload="metadata"
                             playsinline
-                            poster="<?= base_url('public/images/lucaspms-preview.jpg') ?>"
+                            poster="<?= base_url('public/images/lucaspms-dashboard-public.png') ?>"
                         >
                             <source src="<?= base_url('public/images/demo.mp4') ?>" type="video/mp4">
                             Your browser does not support HTML5 video.
