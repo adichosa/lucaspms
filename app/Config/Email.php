@@ -33,7 +33,7 @@ class Email extends BaseConfig
     /**
      * SMTP Username
      */
-    public string $SMTPUser = 'admin@tickageek.com';
+    public string $SMTPUser = 'admin@tickageek.store';
 
     /**
      * SMTP Password
