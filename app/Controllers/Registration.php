@@ -71,7 +71,9 @@ class Registration extends BaseController
         if ($recipient === '') $recipient = 'admin@tickageek.store';
 
         $emailConfig = config('Email');
-        $sender = trim((string) $emailConfig->fromEmail) ?: $recipient;
+        $sender = trim((string) $emailConfig->fromEmail)
+            ?: trim((string) $emailConfig->SMTPUser)
+            ?: $recipient;
         $senderName = trim((string) $emailConfig->fromName) ?: 'LucasPMS Website';
         $mailer = service('email');
         $mailer->clear(true);
