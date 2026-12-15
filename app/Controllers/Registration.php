@@ -68,7 +68,7 @@ class Registration extends BaseController
 
         $recipient = trim((string) env('DEMO_REQUEST_EMAIL', ''));
         if ($recipient === '') $recipient = trim((string) env('BILLING_SUPPORT_EMAIL', ''));
-        if ($recipient === '') $recipient = 'lucaspmsllc@gmail.com';
+        if ($recipient === '') $recipient = 'admin@tickageek.com';
 
         $emailConfig = config('Email');
         $sender = trim((string) $emailConfig->fromEmail) ?: $recipient;
