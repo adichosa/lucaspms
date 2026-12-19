@@ -29,6 +29,9 @@
 # Local backups
 .backups/
 
+# Large demo video is managed outside Git
+/public/images/demo.mp4
+
 # Node dependencies
 /node_modules/
 
