@@ -1,6 +1,7 @@
 <?php
 $demoEmail = 'lucaspmsllc@gmail.com';
 $supportEmail = trim((string) ($supportEmail ?? '')) ?: $demoEmail;
+$demoVideoUrl = base_url('public/images/demo.mp4') . '?v=2';
 $canonicalUrl = current_url();
 $demoRequestErrors = session()->getFlashdata('demo_request_errors') ?? [];
 $demoRequestSuccess = session()->getFlashdata('demo_request_success');
@@ -205,11 +206,11 @@ $softwareStructuredData = [
                             aria-label="LucasPMS product demo video"
                             poster="<?= base_url('public/images/lucaspms-dashboard-public.png') ?>"
                         >
-                            <source src="<?= base_url('public/images/demo.mp4') ?>" type="video/mp4">
-                            Your browser does not support HTML5 video. <a href="<?= base_url('public/images/demo.mp4') ?>">Open the demo video</a>.
+                            <source src="<?= esc($demoVideoUrl, 'attr') ?>" type="video/mp4">
+                            Your browser does not support HTML5 video. <a href="<?= esc($demoVideoUrl, 'attr') ?>">Open the demo video</a>.
                         </video>
                         <p id="productDemoVideoError" class="small text-danger mt-2 mb-0" role="status" hidden>
-                            The demo video could not be loaded. <a href="<?= base_url('public/images/demo.mp4') ?>">Try opening it directly</a>.
+                            The demo video could not be loaded. <a href="<?= esc($demoVideoUrl, 'attr') ?>">Try opening it directly</a>.
                         </p>
                         <script>
                             document.getElementById('productDemoVideo').addEventListener('error', function () {
