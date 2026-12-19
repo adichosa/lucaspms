@@ -118,4 +118,18 @@ class Email extends BaseConfig
      * Enable notify message from server
      */
     public bool $DSN = false;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->protocol  = (string) env('EMAIL_PROTOCOL', $this->protocol);
+        $this->fromEmail = trim((string) env('EMAIL_FROM', $this->fromEmail));
+        $this->fromName  = trim((string) env('EMAIL_FROM_NAME', $this->fromName));
+        $this->SMTPHost  = trim((string) env('SMTP_HOST', $this->SMTPHost));
+        $this->SMTPUser  = trim((string) env('SMTP_USER', $this->SMTPUser));
+        $this->SMTPPass  = (string) env('SMTP_PASS', $this->SMTPPass);
+        $this->SMTPPort  = (int) env('SMTP_PORT', $this->SMTPPort);
+        $this->SMTPCrypto = (string) env('SMTP_CRYPTO', $this->SMTPCrypto);
+    }
 }
