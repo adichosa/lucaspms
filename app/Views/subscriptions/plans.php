@@ -198,14 +198,24 @@ $softwareStructuredData = [
                     <figure class="demo-screenshot">
                         
                         <video
+                            id="productDemoVideo"
                             controls
-                            preload="metadata"
+                            preload="none"
                             playsinline
+                            aria-label="LucasPMS product demo video"
                             poster="<?= base_url('public/images/lucaspms-dashboard-public.png') ?>"
                         >
                             <source src="<?= base_url('public/images/demo.mp4') ?>" type="video/mp4">
-                            Your browser does not support HTML5 video.
+                            Your browser does not support HTML5 video. <a href="<?= base_url('public/images/demo.mp4') ?>">Open the demo video</a>.
                         </video>
+                        <p id="productDemoVideoError" class="small text-danger mt-2 mb-0" role="status" hidden>
+                            The demo video could not be loaded. <a href="<?= base_url('public/images/demo.mp4') ?>">Try opening it directly</a>.
+                        </p>
+                        <script>
+                            document.getElementById('productDemoVideo').addEventListener('error', function () {
+                                document.getElementById('productDemoVideoError').hidden = false;
+                            });
+                        </script>
                         
                 </figure>
                 </div>
