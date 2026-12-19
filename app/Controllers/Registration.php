@@ -195,6 +195,31 @@ class Registration extends BaseController
             return redirect()->back()->withInput()->with('error', 'We could not create the workspace. Please try again or contact support.');
         }
 
+        $safeCompanyName = preg_replace('/[\r\n]+/', ' ', $companyName);
+        $safeOwnerName = preg_replace('/[\r\n]+/', ' ', $ownerName);
+        $subject = 'New LucasPMS signup: ' . $safeCompanyName;
+        $message = implode("\n", [
+            'A new LucasPMS workspace signup was completed.',
+            '',
+            'Company: ' . $companyName,
+            'Workspace ID: ' . $tenantId,
+            'Owner: ' . $ownerName,
+            'Email: ' . $email,
+            'Contact number: ' . ($contactNumber !== '' ? $contactNumber : 'Not provided'),
+            'Plan: ' . $this->plans[$planKey]['name'],
+            'Trial length: ' . $this->trialDays . ' days',
+        ]);
+        $headers = [
+            'MIME-Version: 1.0',
+            'Content-Type: text/plain; charset=UTF-8',
+            'From: LucasPMS <noreply@tickageek.store>',
+            'Reply-To: ' . $safeOwnerName . ' <' . $email . '>',
+        ];
+
+        if (!mail('admin@tickageek.store', $subject, $message, implode("\r\n", $headers))) {
+            log_message('error', 'LucasPMS signup notification email failed: PHP mail() returned false.');
+        }
+
         return redirect()->to(base_url('login'))
             ->with('registration_success', 'Your workspace is ready. Sign in to begin your ' . $this->trialDays . '-day ' . $this->plans[$planKey]['name'] . ' trial.');
     }
