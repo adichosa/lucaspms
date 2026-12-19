@@ -68,18 +68,10 @@ class Registration extends BaseController
 
         $recipient = 'admin@tickageek.store';
 
-        $emailConfig = config('Email');
-        $sender = trim((string) $emailConfig->fromEmail)
-            ?: trim((string) $emailConfig->SMTPUser)
-            ?: $recipient;
-        $senderName = trim((string) $emailConfig->fromName) ?: 'LucasPMS Website';
-        $mailer = service('email');
-        $mailer->clear(true);
-        $mailer->setFrom($sender, $senderName);
-        $mailer->setTo($recipient);
-        $mailer->setReplyTo($emailAddress, $contactPerson);
-        $mailer->setSubject('LucasPMS demo request from ' . $companyName);
-        $mailer->setMessage(implode("\n", [
+        $safeCompanyName = preg_replace('/[\r\n]+/', ' ', $companyName);
+        $safeContactPerson = preg_replace('/[\r\n]+/', ' ', $contactPerson);
+        $subject = 'LucasPMS demo request from ' . $safeCompanyName;
+        $message = implode("\n", [
             'A new LucasPMS demo request was submitted.',
             '',
             'Company: ' . $companyName,
@@ -88,10 +80,16 @@ class Registration extends BaseController
             'Preferred schedule: ' . $parsedDate->format('F j, Y') . ' at ' . $preferredTime . ' (Philippine time)',
             '',
             'Please contact the requester to confirm the schedule.',
-        ]));
+        ]);
+        $headers = [
+            'MIME-Version: 1.0',
+            'Content-Type: text/plain; charset=UTF-8',
+            'From: LucasPMS <noreply@tickageek.store>',
+            'Reply-To: ' . $safeContactPerson . ' <' . $emailAddress . '>',
+        ];
 
-        if (!$mailer->send()) {
-            log_message('error', 'LucasPMS demo request email failed: ' . $mailer->printDebugger(['headers']));
+        if (!mail($recipient, $subject, $message, implode("\r\n", $headers))) {
+            log_message('error', 'LucasPMS demo request email failed: PHP mail() returned false.');
             return $redirect->withInput()->with('demo_request_errors', ['We could not send your request right now. Please try again or contact support.']);
         }
 
