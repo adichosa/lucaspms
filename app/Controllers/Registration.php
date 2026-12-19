@@ -66,9 +66,7 @@ class Registration extends BaseController
             return $redirect->withInput()->with('demo_request_errors', ['Please choose a valid future date and time for your preferred demo schedule.']);
         }
 
-        $recipient = trim((string) env('DEMO_REQUEST_EMAIL', ''));
-        if ($recipient === '') $recipient = trim((string) env('BILLING_SUPPORT_EMAIL', ''));
-        if ($recipient === '') $recipient = 'admin@tickageek.store';
+        $recipient = 'admin@tickageek.store';
 
         $emailConfig = config('Email');
         $sender = trim((string) $emailConfig->fromEmail)
