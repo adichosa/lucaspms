@@ -248,8 +248,8 @@ th, td {
     $total=0;
     
 
-        $projectCode = strtoupper(trim($rs['project']['code'] ?? ''));
-        $projectName = strtoupper(trim($rs['project']['name'] ?? ''));
+        $projectCode = strtoupper(trim($po['project']['code'] ?? ''));
+        $projectName = strtoupper(trim($po['project']['name'] ?? ''));
         $isMotorpool = $projectCode === 'MOTOR POOL' || $projectName === 'MOTOR POOL';
         
 
@@ -339,7 +339,7 @@ th, td {
 
             <div class="items-table-wrapper">
 
-                <div class="floating-text text-center">
+                <div class="floating-text text-center d-none">
 
                     <?php foreach($po['rss_o'] as $k=>$v){?>
                         <p><?=$v['e']['name']?>  -  <?=$v['e']['plate_no']?><br /> 
@@ -390,13 +390,7 @@ th, td {
                         <?php } ?>
 
 
-                        <?php if ($isMotorpool) { ?>
-                        <tr>
-                            <td colspan="5" style="text-align: center;">
-                                Equipment:&nbsp;<?=$rs['e']['name']?> - <?=$rs['e']['plate_no']?>
-                            </td>
-                        </tr>
-                        <?php } ?>
+                        
                     </tbody>
 
                     <?php if ($pageIndex == count($itemChunks) - 1) { ?>
@@ -412,6 +406,20 @@ th, td {
                                     </strong>
                                 </td>
                             </tr>
+                            <?php if ($isMotorpool) { ?>
+                            <tr>
+                                <td colspan="5" style="text-align: center;">
+                                    Equipment:&nbsp;<?=$rs['e']['name']?> - <?=$rs['e']['plate_no']?>
+                                    <?php foreach($po['rss_o'] as $k=>$v){?>
+                                    <?=$v['e']['name']?>  -  <?=$v['e']['plate_no']?><br /> 
+                                    <?php } ?>
+
+
+                                                    
+                                    <?=$po['remarks'];?>
+                                </td>
+                            </tr>
+                            <?php } ?>
                         </tfoot>
                     <?php } ?>
                 </table>
