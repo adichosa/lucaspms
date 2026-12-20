@@ -409,7 +409,7 @@ th, td {
                             <?php if ($isMotorpool) { ?>
                             <tr>
                                 <td colspan="5" style="text-align: center;">
-                                    Equipment:&nbsp;<?=$rs['e']['name']?> - <?=$rs['e']['plate_no']?>
+                                    Equipment:&nbsp;
                                     <?php foreach($po['rss_o'] as $k=>$v){?>
                                     <?=$v['e']['name']?>  -  <?=$v['e']['plate_no']?><br /> 
                                     <?php } ?>
