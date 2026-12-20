@@ -231,10 +231,7 @@ th, td {
                 <td class="table no-border" style="text-align:right;">RS No.:</td>
                 <td class="table no-border border-bottom"><?=$rs['rs_no']?><</td>
 
-                <?php if ($isMotorpool) { ?>
-                    <td class="table no-border" style="text-align:right;">Equipment:</td>
-                    <td class="table no-border border-bottom"><?=$rs['e']['name']?>  -  <?=$rs['e']['plate_no']?></td>
-                <?php } ?>
+                
             </tr>
         </table>
 
@@ -309,6 +306,14 @@ th, td {
                             <td class="text-center"><?=@$value['po']['po_no']?></td>
                             <td><?=$value['remarks']?></td>
                         </tr>
+                    <?php } ?>
+
+                    <?php if ($isMotorpool) { ?>
+                    <tr>
+                        <td colspan="4">
+                            Equipment:&nbsp;<?=$rs['e']['name']?>  -  <?=$rs['e']['plate_no']?>
+                        </td>
+                    </tr>
                     <?php } ?>
                 </tbody>
             </table>
