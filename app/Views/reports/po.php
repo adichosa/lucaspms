@@ -406,7 +406,7 @@ th, td {
                                     </strong>
                                 </td>
                             </tr>
-                            <?php if ($isMotorpool) { ?>
+                            <?php //if ($isMotorpool) { ?>
                             <tr>
                                 <td colspan="5" style="text-align: center;">
                                     Equipment:&nbsp;
@@ -419,7 +419,7 @@ th, td {
                                     <?=$po['remarks'];?>
                                 </td>
                             </tr>
-                            <?php } ?>
+                            <?php //} ?>
                         </tfoot>
                     <?php } ?>
                 </table>
