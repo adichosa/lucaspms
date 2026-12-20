@@ -247,7 +247,12 @@ th, td {
     $page=1;
     $total=0;
     
-    
+
+        $projectCode = strtoupper(trim($rs['project']['code'] ?? ''));
+        $projectName = strtoupper(trim($rs['project']['name'] ?? ''));
+        $isMotorpool = $projectCode === 'MOTOR POOL' || $projectName === 'MOTOR POOL';
+        
+
     foreach ($itemChunks as $pageIndex => $items) {
         
         if ($page++ > 1){
@@ -382,6 +387,15 @@ th, td {
                                 </td>
                             
                             </tr>
+                        <?php } ?>
+
+
+                        <?php if ($isMotorpool) { ?>
+                        <tr>
+                            <td colspan="5" style="text-align: center;">
+                                Equipment:&nbsp;<?=$rs['e']['name']?> - <?=$rs['e']['plate_no']?>
+                            </td>
+                        </tr>
                         <?php } ?>
                     </tbody>
 
