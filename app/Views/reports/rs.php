@@ -198,7 +198,7 @@ th, td {
         <?php
         $projectCode = strtoupper(trim($rs['project']['code'] ?? ''));
         $projectName = strtoupper(trim($rs['project']['name'] ?? ''));
-        $isMotorpool = $projectCode === 'MOTORPOOL' || $projectName === 'MOTORPOOL';
+        $isMotorpool = $projectCode === 'MOTOR POOL' || $projectName === 'MOTOR POOL';
         ?>
 
 
