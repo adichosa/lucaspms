@@ -195,13 +195,19 @@ th, td {
     
     foreach ($itemChunks as $pageIndex => $items) {?>
 
+        <?php
+        $projectCode = strtoupper(trim($rs['project']['code'] ?? ''));
+        $projectName = strtoupper(trim($rs['project']['name'] ?? ''));
+        $isMotorpool = $projectCode === 'MOTORPOOL' || $projectName === 'MOTORPOOL';
+        ?>
+
 
         <!-- Floating Ref No -->
         <table class="table table-auto no-border">
             <tr>
                 <td class="table no-border">&nbsp;</td>
                 <td class="table no-border">&nbsp;</td>
-                <td class="table no-border text-center" 
+                <td class="table no-border text-center d-none" 
                 style="color:gray;font-size:16px;font-family: 'Courier New', Courier, monospace;">
                     <strong><?=$rs['rs_no']?></strong></td>
             </tr>
@@ -222,8 +228,13 @@ th, td {
             <tr>
                 <td class="table no-border">Project/Warehouse Code:</td>
                 <td class="table no-border border-bottom"><?=$rs['project']['code'];?></td>
-                <td class="table no-border"></td>
-                <td class="table no-border"></td>
+                <td class="table no-border" style="text-align:right;">RS No.:</td>
+                <td class="table no-border border-bottom"><?=$rs['rs_no']?><</td>
+
+                <?php if ($isMotorpool) { ?>
+                    <td class="table no-border" style="text-align:right;">Equipment:</td>
+                    <td class="table no-border border-bottom"><?=$rs['e']['name']?>  -  <?=$rs['e']['plate_no']?></td>
+                <?php } ?>
             </tr>
         </table>
 
@@ -269,7 +280,7 @@ th, td {
         <!-- ListItems-->
         <div class="items-table-wrapper">
 
-            <div class="floating-text text-center">
+            <div class="floating-text text-center d-none">
 
                
                 <p><?=$rs['e']['name']?>  -  <?=$rs['e']['plate_no']?><br /> 
