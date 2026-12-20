@@ -310,8 +310,8 @@ th, td {
 
                     <?php if ($isMotorpool) { ?>
                     <tr>
-                        <td colspan="5">
-                            Equipment:&nbsp;<?=$rs['e']['name']?>  -  <?=$rs['e']['plate_no']?>
+                        <td colspan="5" style="text-align: center;">
+                            Equipment:&nbsp;<?=$rs['e']['name']?> - <?=$rs['e']['plate_no']?>
                         </td>
                     </tr>
                     <?php } ?>
